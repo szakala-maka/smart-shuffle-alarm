@@ -4,13 +4,15 @@
 
 The Android ring path is Kotlin and does not start Flutter or call Dart. `AlarmEngine` owns transitions, `NativePlanStore` writes an `AtomicFile` snapshot, `AlarmReceiver` consumes exact alarms and handles system changes, and `AlarmPlaybackService` owns audio, vibration, wake locks and the foreground notification. `ActiveAlarmActivity` provides native snooze/dismiss controls over the lock screen. `NativeAlarmTimeline` handles recurrence with injectable time and device zone; `NativeStateRevision` guards optimistic schedule publication independently of Android APIs.
 
-**Verification (2026-12-04):** source41c801b passes55 native JVM tests and
-API26/36 emulator acceptance26/42, including actual reboot, locked-user generated
-fallback and custom CE audio after unlock. The latest-stable audit identified
-Android17/API37, released16June2026; compile/target are now37 with min26 retained.
-The API37 x64 APK builds and its55 native tests pass locally. API37 runtime
-acceptance is required before merge. Physical audible/vibration behavior remains
-not tested. See `docs/PROGRESS.md` for exact sources and results.
+**Verification (2026-12-04):** final PR source1b15c96 passes55 native JVM tests in
+[Android CI47397327171](https://github.com/szakala-maka/smart-shuffle-alarm/actions/runs/47397327171).
+[Emulator acceptance47397327193](https://github.com/szakala-maka/smart-shuffle-alarm/actions/runs/47397327193)
+passes API26/36/37 checks26/42/50, including actual reboot, locked-user generated
+fallback and custom CE audio after unlock. All eight API37 audio phases show
+current routed, unmuted alarm players under normal policy. Compile/target are37
+with min26 retained. Physical audible/vibration and OEM behavior remain not
+tested. See [acceptance](ACCEPTANCE.md) and [progress](PROGRESS.md) for exact
+sources and release verification.
 
 ## Scheduling and persistence
 

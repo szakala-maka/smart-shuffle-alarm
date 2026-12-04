@@ -1,5 +1,23 @@
 # Progress
 
+## 2026-12-05 - v0.1.0 prerelease published and downloads verified
+
+- **Unit/integration/emulator-tested:** [tagged workflow47439859383](https://github.com/szakala-maka/smart-shuffle-alarm/actions/runs/47439859383) completed all7 jobs successfully atcc9e665ee1a78691c1619a7ab198953f2d7d4bf5. Tagged quality report confirms144 Dart tests/0 skips; log confirms27 helper tests/clean format/strict analysis. Android native JVM task and all builds succeeded. iOS SDK26.5/Xcode26.6 passes144 host tests, unsigned simulator build and all5 source-declared RunnerTests. API26/36/37 reports prove26/42/50 checks, reboot/clean0 pending;36/37 genuine locked fallback/post-unlock CE/cleared PIN;37 all8 positive audio-policy phases.
+- **Release integration-tested:** [v0.1.0](https://github.com/szakala-maka/smart-shuffle-alarm/releases/tag/v0.1.0) is published/non-draft/prerelease and publicly fetches HTTP200. Annotated unsigned tag resolves to exactcc9e665. Actual5 assets downloaded; all4 app SHA256 sums/sizes/server digests, ZIP CRCs, platform/version/signing,3 Android ABIs and source-identical4 WAVs/licenses verified. Android debug signature verifies; release APK/AAB unsigned; iOS universal ARM64/x86_64 simulator/min15/no app signature/AlarmKit linkage, never IPA.
+- Commands: `python build/qa/verify_release.py D:/AgentArtifacts/smart-shuffle-alarm/release-v0.1.0 --expected-sha cc9e665ee1a78691c1619a7ab198953f2d7d4bf5 --output build/qa/release-verification.json`, plus `inspect_android.py` and `inspect_ios.py` on that directory. Reports are local build outputs; public hashes/asset names are in [acceptance](ACCEPTANCE.md).
+- Release notes retain generated content and add download/limitations guidance. Ticket9 closed as completed; milestone v0.1.0 closed, direct query has no open issues (summary count temporarily lags). All branches/future milestones preserved. Physical ringing/actual Apple delivery/Silent/Focus/OEM behavior remain **not tested**. Final documentation follow-up goes through required PR checks; application source/tag remain unchanged.
+
+## 2026-12-05 - Main green; tagged prerelease gates running
+
+- **GitHub integration-tested:** main quality47401090097, Android47401087972 and iOS47401087640 all succeeded at mergedcc9e665ee1a78691c1619a7ab198953f2d7d4bf5. Strict6-check branch protection and branch preservation verified. All implemented issues closed; release ticket9 remains open.
+- **Git publication verified:** annotated v0.1.0 published at that exact merge using neutral contributor identity. [Tagged prerelease workflow47439859383](https://github.com/szakala-maka/smart-shuffle-alarm/actions/runs/47439859383) is running; publication requires quality, Android, iOS and API26/36/37 acceptance success. No published assets verified yet. Keep release ticket/milestone and goal open until actual tag/assets/checksums/platform audit passes.
+
+## 2026-12-04 - Final platform gates pass; PR16 merged
+
+- **Unit/integration-tested1b15c96:** quality47397327177 confirms144 Dart/27 Python/zero skips and clean format/analyze. **Emulator-tested:** device47397327193 confirms API26=26, API36=42, API37=50 successful checks, actual reboot/Direct Boot/8 positive API37 audio phases, cleared PINs and zero pending/cleanup errors.
+- **macOS native/build-tested:** iOS47397327187 passes144 host tests, unsigned SDK26.5 simulator build and all5 named RunnerTests. Downloaded iOS/Android archives verified for CRCs/platform/architecture/version/minimum/signing claims; actual AlarmKit linkage and final bundled licensing checked. Physical ringing/actual Apple delivery remain not tested.
+- **GitHub integration-tested:** all6 required checks pass; PR16 squash-merged ascc9e665ee1a78691c1619a7ab198953f2d7d4bf5. Merge tree equals verified1b15c96, feature branch preserved, author attribution is user/GitHub. Main quality47401090097/Android47401087972/iOS47401087640 are running. No release/tag yet; ticket9 remains open until actual prerelease/assets audit.
+
 ## 2026-12-04 - All Android acceptance passes; iOS job deadline corrected
 
 - **Unit/integration-tested a5b3865:** quality47389803895 passes144 Dart and27 Python tests, zero skips, clean formatting/analysis. Android47389803732 passes host/native tests and all builds; downloaded archives verify min26/target37/compile37/version0.1.0+1, all3 ABIs/source WAVs, signed debug APK and unsigned release APK/AAB.
@@ -143,13 +161,13 @@
 | --- | --- | --- | --- | --- |
 | INFRA | — | Root: packages, lockfile, CI, repository, docs/PROGRESS.md | Public repo verified; main CI green | Bootstrap passed; six protected PR checks configured |
 | DOMAIN | — | Domain agent: lib/features/alarms/domain, lib/features/audio/domain, test/domain, docs/SHUFFLE.md | Seeded tests cover shuffle, recurrence/DST, planner and inheritance | Complete: 51 unit tests |
-| ANDROID | — | Android agent: android/, docs/ANDROID.md | Native persisted exact alarms, foreground playback, actions, reboot/time reconciliation; APK/emulator checks by root | 55 JVM tests and API26/36/37 full runtime acceptance pass at a5b3865 |
-| IOS | — | iOS agent: ios/, docs/IOS.md | Apple source assessment; real local scheduling and honest limitations; unsigned build in macOS CI | Prior native5 pass; current unsigned compile/host144 pass, native cancelled at job deadline; finite45-minute rerun required |
+| ANDROID | — | Android agent: android/, docs/ANDROID.md | Native persisted exact alarms, foreground playback, actions, reboot/time reconciliation; APK/emulator checks by root | 55 JVM tests and final API26/36/37 full runtime acceptance pass at1b15c96 |
+| IOS | — | iOS agent: ios/, docs/IOS.md | Apple source assessment; real local scheduling and honest limitations; unsigned build in macOS CI | Final native5/host144/unsigned simulator build pass; actual Apple delivery not tested |
 | DATA | DOMAIN | Application agent: alarms/application, audio/data; root: Drift schema/platform bridge | Persistence and scheduling reconciliation integration tests | Integrated in passing 144-test host suite, including replay/revision/cache regressions |
 | ONLINE | DOMAIN | Online agent/root: features/online, test/online, docs/ONLINE_AUDIO.md | Provider licensing and verified offline cache tests | 43 online tests and real API36 licensed download/offline ring pass |
 | UI | INFRA, DATA | UI agent: presentation, main/app, widget tests | Alarm CRUD, theme/settings, active alarm, collections/import/history | 16 host widget flows and API26/36 native/import CRUD integration pass; screenshots inspected |
-| QA | DOMAIN, ANDROID, IOS, DATA, UI | Root | Analyze/tests/build, emulator lifecycle tests; record device gaps | All Android runtime evidence inspected; final-head6 gates/iOS completion pending, physical devices unavailable |
-| RELEASE | QA | Root | Passing tagged prerelease CI and verified artifacts | Pending |
+| QA | DOMAIN, ANDROID, IOS, DATA, UI | Root | Analyze/tests/build, emulator lifecycle tests; record device gaps | All6 final PR gates and exact merge main builds pass; downloaded CI archives inspected; physical devices unavailable |
+| RELEASE | QA | Root | Passing tagged prerelease CI and verified artifacts | Complete: v0.1.0 atcc9e665, all7 tagged jobs pass, actual5 assets/4 hashes/platform/signing audited; final documentation PR follows |
 
 ## Platform contract v1
 

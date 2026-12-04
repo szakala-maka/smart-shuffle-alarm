@@ -1,16 +1,16 @@
 # Roadmap
 
-## Active delivery plan — 2026-12-04
+## Delivery plan - 2026-12-05
 
-The dependency graph and phase evidence are canonical in `docs/PROGRESS.md`.
-Implementation streams have handed off. Remaining acceptance work:
+The dependency graph and phase evidence are canonical in docs/PROGRESS.md;
+actual release proof is in docs/ACCEPTANCE.md and RESEARCH_LOG.md.
 
-1. Publish final iOS job-budget/documentation corrections after a5b3865 passes quality144/Python27, Android and API26/36/37 acceptance (26/42/50). iOS host144/unsigned compile pass but native tests hit30-minute job limit; new finite45-minute budget must finish. Final head must pass all6 checks; fix actual failures without claiming cancelled tests pass.
-2. Verify final-source platform reports and artifact claims. Screenshots are already included in README; the target37 app's three screens also pass fresh semantic/visual checks on shared5554. Preserve5556 and shared workloads; reboot/PIN tests run only on disposable CI devices.
-3. Squash only after required checks pass; keep main green. Finish signing documentation and tag/verify the authorized v0.1.0 prerelease/artifacts. Real IPA requires signing credentials; physical-device behavior stays explicitly not tested until hardware is available.
-4. Revisit documented finite-horizon, iOS delivery-history/OS limits and storage retention based on device evidence, without promising unavailable OS behavior.
+1. Publish final release/acceptance documentation through required PR checks and authorized squash. Application prerelease v0.1.0 is already published and all actual assets verified; do not move its tag.
+2. Preserve all branches and future milestones. Release issue9 and v0.1.0 milestone are closed after verification; no human approval is outstanding for documentation work.
+3. When physical hardware is available, assess Android audible/vibration/OEM behavior and real Apple AlarmKit/notification delivery, permissions and Silent/Focus. These remain not tested, not release claims.
+4. Revisit finite selection horizons, iOS delivery-history/OS limits and storage retention based on device evidence. Optional Android library scanning/nightly automation remain omitted; no new implementation scope is implied.
 
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 
 This file records planned work and priorities. It is not proof that something is true or complete.
 
