@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-04 - Correct CI recovery readiness and device timezone aliases
+
+- API26 and36 jobs in run47346153203 failed after correctly verifying force-stop suppression. On explicit relaunch, a due alarm recovered into active playback; the QA script wrongly required home labels. Persisted active entry, played URI and foreground service support this diagnosis. Recovery readiness now accepts native/Flutter dismiss controls only at that step, then dismisses before the next scenario. Four synthetic readiness cases pass; suppression assertions unchanged. Issue30 tracks the QA defect.
+- API26 also reported a timezone warning. Probe of pinned timezone0.10.1 default data rejected Etc/UTC and Etc/GMT names; full bundled data accepts them. AlarmService now initializes latest_all without a dependency update. Regressions verify Etc/UTC and both fixed-offset signs preserve wall time. Issue31 tracks the product fix.
+- **Unit/integration-tested:** application+domain83 tests pass; full analysis clean; formatting and actionlint pass. **Emulator integration-tested API36:** the joined four-format/private-WAV native ring/dismiss/history/CRUD/fallback test passed77s, also asserting no timezone-unavailable startup warning. Earlier attempt failed correctly when app permission setup ran before package installation; grant-after-install rerun passed. Logs device-timezone-import-ring*.log.
+- Prior latest-head quality141 and Android artifacts are green. New source must pass refreshed quality/device/macOS gates; actual reboot/locked-boot and Apple compilation remain open. No merge or release yet.
+
 ## 2026-12-04 - Imported private audio rings natively
 
 - **Emulator integration-tested API36:** the joined importer/native test passed: production MP3/M4A/AAC/WAV decode preparation, private WAV copy, collection assignment, native exact schedule at the next safe minute, actual `ring` event matching the imported file URI, dismissal, actual history replay, then edit/deleted-file fallback/deletion. Command: `flutter test integration_test/app_flow_test.dart -d emulator-5554 --no-pub --timeout 180s`; test body52s after build/install. Log: build/qa/device-import-ring.log.

@@ -29,7 +29,12 @@ void main() {
         'smartshuffle-device-import-',
       );
       try {
-        await service.initialize();
+        final initialized = await service.initialize();
+        expect(
+          initialized.lastError?.contains('Local timezone unavailable'),
+          isNot(true),
+          reason: 'Device timezone must exist in the bundled IANA database',
+        );
         for (final sample in compressedAudioSamples.entries) {
           final encodedBytes = base64Decode(sample.value);
           final codecImporter = SoundImporter(

@@ -4,6 +4,15 @@ This file is the fastest resume point after chat loss, model migration, or inter
 
 Newest entries should appear first.
 
+## 2026-12-04 - CI failure diagnosed; recovery readiness and timezone fix ready
+
+- HEAD/remote0f67455, clean until current fixes. No delegates running. Uncommitted: tool/android_acceptance.py recovery-only active-control readiness + failure activity evidence; AlarmService full IANA variant; service Etc-zone regression; device startup timezone assertion; docs/memory. Both fixes tested as below. Commit/push neutral identity then immediately link PR16; keep draft until gates pass.
+- Current CI: quality47346153144 passed141 (artifact inspected), Android47346153422 passed. Device47346153203 FAILED both API26/36 at force-stop relaunch start_ready, before reboot. iOS47346153624 still queued. Raw completed job logs via jobs/id/logs API and device artifacts are saved under build/qa/ci-*0f67455*. Server PR/log/watch tools lack auth, local helper works.
+- Failure cause: after suppression interval and explicit relaunch, overdue native alarm legitimately resumed into active controls. Script waited only for home. Snapshot confirms active+played URI+foreground service, not a force-stop suppression failure. allow_active only for that recovery step; dismiss then continue. Four synthetic readiness cases pass. Issue30.
+- Secondary concrete product bug: default timezone0.10.1 data omits Etc/UTC and Etc/GMT fixed zones. latest_all accepts them. Changed only application initialization, no dependency change. Added three wall-time cases;83 application/domain tests passed, full analysis clean, formatter/actionlint pass. Updated API36 joined import/ring test passed77s and verifies no startup timezone warning. First local attempt lacked permission because package did not exist during setup; granted after install then pass. Issue31.
+- Source app code changes require refreshed CI. Remaining gates: API26/36 full device/reboot, API36 real locked-user fallback, macOS compile/RunnerTests/artifact, final audit/merge/main/v0.1.0 prerelease. Prior local native28, JVM55 and four-format actual imported ring remain evidence for their earlier source snapshots. No release.
+- Preserve author/branding cleanup; use neutral contributor per-command identity. No global config/instruction edits. SDK/AVD C: junctions to D: verified. Shared5554 available for our app tests;5556/other workloads untouched. No local reboot/PIN. All local test handles now terminal.
+
 ## 2026-12-04 - API36 native acceptance and four-format imports verified
 
 - Branch feature/native-alarm-foundation, remote900479f; no running delegates or local tool processes. Goal active, draft PR16; no tag/release. All branch authors are user or neutral contributors; preserve cleanup and use neutral per-command identity. Main unchanged.

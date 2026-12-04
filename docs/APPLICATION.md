@@ -246,3 +246,13 @@ passed actual native playback of the private imported WAV: exact URI observed
 in a durable ring event, then dismiss and committed history verified before
 edit/deleted-file fallback/deletion. This closes the difference between decoder
 preparation and native ring-time consumption of that imported file.
+
+## Device timezone aliases
+
+The application initializes timezone's full bundled IANA database. Android may
+report `Etc/UTC` or an `Etc/GMT` identifier; the smaller default database in the
+pinned dependency omits these entries. The full database retains their exact
+wall-time meaning, including IANA's reversed Etc/GMT sign convention, without
+changing dependency versions. Unknown identifiers still retain the previous
+zone with an explicit warning. Application regressions cover Etc/UTC and both
+fixed-offset directions.

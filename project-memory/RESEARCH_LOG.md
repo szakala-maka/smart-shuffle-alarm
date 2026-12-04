@@ -1,5 +1,12 @@
 # Research Log
 
+## 2026-12-04 - CI recovery assertion and omitted IANA aliases
+
+- Retrieved completed job logs directly through GitHub jobs/logs API because gh run view --log-failed refused while the other matrix job was live. Run47346153203: API26 job145086264177 and API36 job145086263505 passed real foreground/background ring and stopped-package suppression, then both failed start_ready after explicit relaunch. Downloaded API26 failureSnapshot contains active QA alarm3, ringLogged=true, actual played gentle URI and running foreground playback service; events had been replayed/acknowledged. Expected overdue recovery was misclassified by home-only readiness. Patch permits exact native Dismiss/Flutter Dismiss alarm labels only in force-stop recovery mode; four synthetic tests pass, assertions during the stopped interval unchanged. Issue30.
+- Failure UI also showed timezone warning. Direct Dart probe of pinned default timezone database: UTC/GMT accepted; Etc/UTC, Etc/GMT and Etc/GMT+2 rejected. latest_all accepts them, along with Etc/GMT-3; no package/version update. Initialize full data at application boundary. New service regression asserts timeZone, absent warning and actual UTC fire times for9:30 local in Etc/UTC, Etc/GMT+2 (11:30Z) and Etc/GMT-3 (06:30Z). Application/domain83 tests passed23s, full analysis clean. Issue31.
+- **Emulator integration-tested API36:** updated device test (no timezone warning + real four-format imports/private WAV ring/dismiss/history/CRUD/deleted fallback) passed77s body after27.5s build/install, log device-timezone-import-ring-granted.log. First attempt failed schedulingPending as expected because setup tried granting before package existed; actual app install had no grant. Explicit grant after installation then same live test succeeded. Neither result bypasses permission-denial handling.
+- Failed CI runs do not establish reboot/locked-boot success: they stopped earlier. Mac job remains queued. New source requires refreshed quality and platform gates. All changes remain in the project; author identity stays neutral.
+
 ## 2026-12-04 - Joined private import and native consumption
 
 - Completion audit found earlier import and native delivery checks were separate; prior importer integration deleted the file before any ring. Added a joined regression rather than interpreting scheduled URI as delivery proof.

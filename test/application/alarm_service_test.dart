@@ -124,6 +124,32 @@ void main() {
     persistedDirectory = null;
   });
 
+  test('device Etc zones preserve UTC and fixed-offset wall times', () async {
+    final cases = {
+      'Etc/UTC': DateTime.utc(2026, 12, 4, 9, 30),
+      // IANA Etc/GMT signs are reversed: +2 means two hours west of UTC.
+      'Etc/GMT+2': DateTime.utc(2026, 12, 4, 11, 30),
+      'Etc/GMT-3': DateTime.utc(2026, 12, 4, 6, 30),
+    };
+    for (final entry in cases.entries) {
+      await service.dispose();
+      service = AlarmService(
+        repository: repository,
+        platform: platform,
+        clock: () => now,
+        random: Random(17),
+        detectTimeZone: () async => entry.key,
+      );
+      final initialized = await service.initialize();
+      expect(initialized.timeZone, entry.key);
+      expect(initialized.lastError, isNull);
+      final saved = await service.saveAlarm(alarm('device-zone'));
+      expect(saved.lastError, isNull);
+      expect(saved.planned.first.fireAt, entry.value, reason: entry.key);
+      expect(saved.planned.first.recurrence.timeZone, entry.key);
+    }
+  });
+
   test(
     'seeds three bundled sounds and global assignment exactly once',
     () async {

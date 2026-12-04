@@ -5,7 +5,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter_timezone/flutter_timezone.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../../core/platform/alarm_platform.dart';
@@ -100,9 +100,7 @@ class AlarmService {
   Future<void> _detectZone() async {
     try {
       final zone = await detectTimeZone();
-      tz.getLocation(
-        zone,
-      ); // Reject platform abbreviations/unknown identifiers.
+      tz.getLocation(zone); // Reject unknown IDs while retaining device aliases in the full IANA set.
       _timeZone = zone;
       await repository.database.put('settings', 'timeZone', {'value': zone});
     } catch (error) {

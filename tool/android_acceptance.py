@@ -84,7 +84,7 @@ def status():
     return json.loads(match.group(1))
 
 
-def start_ready():
+def start_ready(allow_active=False):
     """Wait for real Flutter semantics; am start completion alone includes splash."""
     result = shell("am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
     # ActivityManager can time out waiting for the first debug Flutter frame
@@ -100,8 +100,11 @@ def start_ready():
             nodes = ET.fromstring(raw).iter("node")
             labels = [node.get(key, "") for node in nodes for key in ("text", "content-desc")
                       if node.get("package") == PACKAGE]
-            if any("Make room for a good morning." in label or "Your alarms" in label
-                   for label in labels):
+            home_ready = any("Make room for a good morning." in label or "Your alarms" in label
+                             for label in labels)
+            active_ready = allow_active and any(
+                label.strip() in ("Dismiss", "Dismiss alarm") for label in labels)
+            if home_ready or active_ready:
                 args.output.parent.mkdir(parents=True, exist_ok=True)
                 (args.output.parent / "home-ui.xml").write_text(raw, encoding="utf-8")
                 return
@@ -350,7 +353,9 @@ try:
     check("Package stays force-stopped throughout suppression window", "stopped=true" in user_line, user_line)
     check("Force-stop suppresses alarm playback through trigger plus eight seconds",
           len(played(snapshot)) == before and not snapshot.get("active"))
-    start_ready()
+    # Relaunch revokes Android's stopped state. A late alarm may now legitimately
+    # recover into native/Flutter active controls rather than the home screen.
+    start_ready(allow_active=True)
     fixture("dismiss")
     fixture("schedule", {"entries": [], "alarms": []})
     before = len(played(state()))
@@ -481,6 +486,7 @@ except BaseException as error:
             evidence["failureSnapshot"] = state()
             evidence["failureUserState"] = shell("dumpsys", "user")
             evidence["failureServices"] = shell("dumpsys", "activity", "services", PACKAGE)
+            evidence["failureActivities"] = shell("dumpsys", "activity", "activities")
         except Exception as capture_error:
             evidence["failureCaptureError"] = str(capture_error)
     raise
