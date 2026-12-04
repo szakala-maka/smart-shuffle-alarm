@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-04 - macOS host-test deadline diagnosed
+
+- Intel macOS run47361334149 acquired a runner and passed Xcode26.6/SDK26.5 guard and analysis. Host tests ended132 pass/12 fail before native compilation. The first failure is an explicit45s timeout in the multi-step CRUD test at app_flows_test.dart:82, after final delete confirmation; later guarded-pump errors cascade from that timed-out case. Same-source Linux quality passes144; its CRUD flow took8.294s.
+- UI flows now have a finite120s whole-flow limit, preserving assertions and frame/IO wait bounds. Windows presentation/widget16-flow regression passes113s and scoped analysis is clean; actual macOS verification still required. Issue35. This is not a successful Swift compilation, and no gate was removed.
+- Exact-source3cafad3 Android artifacts inspected: valid debug/release archives, debug signature verified, release APK/AAB unsigned, min26/target36/version0.1.0+1. Quality report144 and normal APK/home/library/editor readiness pass; source/platform details in project memory.
+
 ## 2026-12-04 - Direct Boot and live mobile online audio verified
 
 - **Emulator-tested API36:** run47356556827/job145122527629 passed42/42, explicitly requested Direct Boot. Inspected RUNNING_LOCKED before and at generated fallback playback, RUNNING_UNLOCKED after unlock, actual CE playback on next activation, cleared temporary credential, zero pending/cleanup errors. API26 job145122527989 passed26/26 including reboot. Required evidence guard passed. Issue32 fix is runtime-verified.

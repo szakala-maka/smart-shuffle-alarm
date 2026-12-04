@@ -1,5 +1,12 @@
 # Recovery Notes
 
+## 2026-12-04 - Mac UI deadline fix under regression
+
+- Local/remote3cafad3 plus uncommitted harness timeout45->120s and docs/memory. All local sessions/delegates terminal. Presentation/widget16-flow regression passed113s; scoped analysis clean and format unchanged. Normal app remains installed/restored on5554; no local reboot/PIN.
+- iOS47361334149 failed before native compile: Xcode26.6/SDK26.5 and analysis pass, host132 pass/12 fail. First CRUD flow timed out45s at final delete settle;11 guard failures cascade. Logs saved ci-ios-3cafad3-job.log. Linux exact same flow passes8.294s/overall144. Bounded120s timeout retains500-frame waits and assertions; macOS validation pending. Issue35.
+- Android47361334013 artifacts downloaded/verified signed-debug and unsigned-release APK/AAB, min26/target36/version0.1.0+1. Exact quality144 passed. Devices47361334321 API26job145139347133/API36job145139347616 pass26/42 and exact reports inspected; prior706f64c genuinely passed26/42 including Direct Boot. Live mobile online cached/native ring passed98s at current production code, gzip fix pushed.
+- Next: memory audit then commit/push neutral identity and immediately link PR16; tests/format/analysis are verified. Fresh macOS must pass host tests, compile real AlarmKit path and execute RunnerTests. Then complete acceptance, ready+squash, main green, authorized v0.1.0 prerelease/tag/assets/checksums. No release/tag; no weakened required gates. Persistent watch active; do not loop/sleep or re-register on wakes.
+
 ## 2026-12-04 - Direct Boot and live cached ring pass; retry Intel macOS
 
 - Source706f64c all Linux gates pass: quality142, Android, API26=26/26, API36=42/42. Inspected actual Direct Boot requested=true, RUNNING_LOCKED fallback, next-activation custom CE playback after RUNNING_UNLOCKED, credential cleared and zero pending. iOS47356556864 cancelled before execution due unavailable ARM capacity; standard macos-26-intel source change ready, actionlint passes. Issue34.
@@ -15,6 +22,13 @@
 This file is the fastest resume point after chat loss, model migration, or interrupted work.
 
 Newest entries should appear first.
+
+## 2026-12-04 - 3cafad3 pushed; Intel macOS really running
+
+- Local/remote3cafad3, no running local sessions/delegates. Normal current-source APK restored to5554 after opt-in live test; capture helper verifies alarms/sounds/editor and returns home. Keep5556/unrelated workloads intact. No local reboot/PIN.
+- Exact-source quality47361334053 passed144, downloaded report inspected (zero skips). Android47361334013/job145139346439 live; devices47361334321/API26job145139347133/API36job145139347616 live. Intel iOS47361334149/job145139345859 acquired runner and passed setup/pub/SDK26+/analysis, host tests running. Persistent PR16 watch active until merge; do not loop/sleep or re-register on wakes.
+- Earlier source706f64c API26=26/API36=42 genuine Direct Boot evidence is inspected. Current opt-in live mobile Commons/cache/offline native ring passed98s and online suite43 passed; HTTP gzip fix is pushedb829fe8, Intel retry3cafad3. Do not recommit/re-push those already-published changes. New evidence notes may remain local until next substantive verification commit.
+- Remaining: inspect macOS compile/RunnerTests/artifacts and refreshed native evidence, fix failures, final requirement audit, ready PR+squash, main green, authorized v0.1.0 prerelease/tag/assets/checksums. No release/tag exists. Use only neutral per-command author identity. See RESEARCH_LOG for commands, failed setup experiments and current-source144 proof.
 
 ## 2026-12-04 - Required boot invocation fix pushed; current gates live
 

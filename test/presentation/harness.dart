@@ -111,6 +111,9 @@ void presentationTest(
   String description,
   Future<void> Function(WidgetTester tester, PresentationHarness harness) body,
 ) {
+  // These flows include real SQLite work and rendered frames. Hosted Intel
+  // macOS hit the former 45-second limit near the final CRUD assertion.
+  // Keep the frame bounds in each helper and a finite whole-flow deadline.
   testWidgets(description, (tester) async {
     final harness = (await tester.runAsync(PresentationHarness.create))!;
     try {
@@ -122,7 +125,7 @@ void presentationTest(
       await tester.pump();
       await tester.runAsync(harness.dispose);
     }
-  }, timeout: const Timeout(Duration(seconds: 45)));
+  }, timeout: const Timeout(Duration(minutes: 2)));
 }
 
 /// Interleave real SQLite work with fake frames. pumpAndSettle alone can spin a
