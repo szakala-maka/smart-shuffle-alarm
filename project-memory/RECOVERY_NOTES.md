@@ -1,5 +1,11 @@
 # Recovery Notes
 
+## 2026-12-04 - Fix skipped Direct Boot before trusting device gate
+
+- Remote3fe5f43, main28f7c13, draft PR16; approved author rewrite already published. No delegates/local workloads running. Quality47354068546 passed142; Android47354068677 passed. API36 job145113796216 succeeded30 checks and reboot/unlock, plus joined import/native ring. Evidence/logs downloaded to build/qa/ci-device-3fe5f43-api36*.
+- Critical evidence gap: requested.directBoot=false despite intended API36 requirement. Emulator action executes each script line in separate shell, losing direct_boot_args. Current workflow fix passes flag directly through expression and checks resulting report for actual locked fallback and post-unlock custom playback. Five synthetic validator cases and actionlint pass. Issue32. Commit/push neutral identity then immediately link full PR16 URL; fresh device runtime required.
+- API26 job145113795712 pending and iOS47354068727 queued at inspection. Server PR tools/watch now authenticated; persistent watch already active until merged, do not re-register it or start polling/sleep loops. Use required checks and actual artifacts before merge.
+- Remaining: real Direct Boot acceptance, API26 reboot, macOS compile/RunnerTests/artifacts, final audit, ready PR+squash, main green, authorized v0.1.0 prerelease/tag/assets/checksums. Goal incomplete. Shared local AVD never reboot/PIN; SDK/AVD migration complete. Preserve neutral identity with per-command Git settings. Memory-only refresh not needed while waiting.
 This file is the fastest resume point after chat loss, model migration, or interrupted work.
 
 Newest entries should appear first.

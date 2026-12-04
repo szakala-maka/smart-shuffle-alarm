@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-04 - Required Direct Boot scenario was skipped by runner shell isolation
+
+- **Emulator-tested API36:** run47354068581/job145113796216 passed30 checks, including actual reboot/unlock, process-death playback, force-stop suppression and permission flows. Joined private-import/native-ring integration also passed. Downloaded evidence explicitly records requested.directBoot=false; this does not prove before-first-unlock delivery.
+- Root cause: the emulator action launches each script line with a separate sh process, so direct_boot_args did not survive to the Python invocation. Pass --direct-boot through a GitHub expression on the invocation and independently validate the report includes both locked-user generated fallback and post-unlock custom playback. Issue32. **Unit-tested:** five exact workflow-validator cases pass, including rejection of the real skipped-scenario report; actionlint passes. Fresh runtime gate pending.
+- Quality47354068546 passed142 host tests; Android47354068677 passed. iOS47354068727 remains queued at last inspection. Preserve all remaining gates before merge/release; no platform runtime claim follows from a merely green job without inspected evidence.
 ## 2026-12-04 - Correct CI recovery readiness and device timezone aliases
 
 - API26 and36 jobs in run47346153203 failed after correctly verifying force-stop suppression. On explicit relaunch, a due alarm recovered into active playback; the QA script wrongly required home labels. Persisted active entry, played URI and foreground service support this diagnosis. Recovery readiness now accepts native/Flutter dismiss controls only at that step, then dismisses before the next scenario. Four synthetic readiness cases pass; suppression assertions unchanged. Issue30 tracks the QA defect.
