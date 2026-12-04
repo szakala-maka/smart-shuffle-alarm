@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/native.dart';
@@ -10,6 +11,8 @@ import 'package:smart_shuffle_alarm/features/alarms/application/application.dart
 import 'package:smart_shuffle_alarm/features/alarms/domain/alarm.dart';
 import 'package:smart_shuffle_alarm/features/audio/data/sound_importer.dart';
 import 'package:smart_shuffle_alarm/features/audio/domain/sound.dart';
+
+import 'fixtures/codec_samples.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -27,6 +30,24 @@ void main() {
       );
       try {
         await service.initialize();
+        for (final sample in compressedAudioSamples.entries) {
+          final encodedBytes = base64Decode(sample.value);
+          final codecImporter = SoundImporter(
+            picker: () async => PickedSound(
+              name: sample.key,
+              size: encodedBytes.length,
+              bytes: Stream<List<int>>.value(encodedBytes),
+            ),
+            directory: () async => directory,
+          );
+          // Exercise the production platform decoder, not a header-only fake.
+          final decoded = await codecImporter.importSound();
+          expect(decoded, isNotNull, reason: 'Device decoder: ${sample.key}');
+          expect(
+            await File.fromUri(Uri.parse(decoded!.uri)).length(),
+            encodedBytes.length,
+          );
+        }
         final data = await rootBundle.load('assets/sounds/bright.wav');
         final bytes = data.buffer.asUint8List(
           data.offsetInBytes,

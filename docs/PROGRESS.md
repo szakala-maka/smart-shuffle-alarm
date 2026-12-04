@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-04 - Latest Android acceptance passes
+
+- **Emulator-tested API36:** latest APK (SHA2568D3EAC258DA5FB966AD7D03733CF73EC61F6E04185744E629FBB5B1FCBC2C8F3) passed all28 expanded native checks on5554, including exact/notification revocation and grant, foreground/background delivery, true force-stop suppression, process death, native FGS, snooze/second activation, disabled one-shot snooze retention, dismiss and missing-file fallback. Result passed; zero pending entries and no cleanup errors. Earlier ANR-obstructed attempts remain failures; this later executed run supersedes them.
+- Home, sounds and editor screenshots captured after real Flutter semantic readiness and visually inspected. Status-bar contrast corrected. README includes all three; screenshot navigation saves no alarm. Test installation reset this app's grants, so capture explicitly restored its exact/notification/full-screen access and refreshed before capture.
+- **Emulator integration-tested:** `flutter test integration_test/app_flow_test.dart -d emulator-5554 --no-pub --timeout 120s` passed with production just_audio preparation of MP3/M4A/AAC/WAV, private-copy verification, collection assignment, alarm CRUD/OS reconciliation and deleted-file fallback. Test body15s after build/install. Generated compressed tones fully decode with FFmpeg; no production dependencies changed.
+- Quality CI47341494436 and Android build47341494805 passed at1d90dca. Downloaded quality report confirms141 passes. Downloaded debug APK verifies signed; release APK and AAB are unsigned, archive checks pass, APK manifest min26/target36/version0.1.0+1 confirmed. Actual reboot/before-first-unlock device CI, macOS build/native tests and final release verification remain pending. Local shared emulator was never rebooted or assigned credentials.
+
 ## 2026-12-04 - Final integration quality and native unit gate
 
 - **Unit/integration-tested:** quality CI run47338376119 succeeded for source85f0535; downloaded machine report confirms141 successful tests, zero skips, overall success. Author-only rewrite2684721 has an identical source tree. Refreshed CI follows the final native compile fix.

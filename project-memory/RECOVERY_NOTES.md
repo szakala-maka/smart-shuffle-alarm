@@ -4,6 +4,16 @@ This file is the fastest resume point after chat loss, model migration, or inter
 
 Newest entries should appear first.
 
+## 2026-12-04 - API36 native acceptance and four-format imports verified
+
+- Branch feature/native-alarm-foundation, remote1d90dca; no running delegates or local tool processes. Goal active, draft PR16; no tag/release. All branch authors are user or neutral contributors; preserve cleanup and use neutral per-command identity. Main unchanged.
+- Latest x64 production APK built and passed28/28 expanded native checks on5554; cleanup zero pending/no errors. New integration_test codecs MP3/M4A/AAC/WAV + collection/CRUD/deleted fallback passed on same emulator. Read latest RESEARCH_LOG for commands/hashes and exact limits. No local reboot or PIN changes. Native55 JVM tests pass.
+- Quality CI47341494436 at1d90dca passed141 host tests (artifact inspected). Android build47341494805 succeeded; downloaded signed debug APK/unsigned release APK+AAB checked for zip integrity, signature expectations, min26/target36/version0.1.0+1. Device CI47341494405 still running and iOS47341494385 queued at last inspection. Do not equate build artifacts with passed reboot or Apple runtime.
+- Uncommitted work: real screenshots under docs/screenshots, README/audit/progress/application docs, codec fixture generator/test Dart samples and extended integration test, semantic screenshot helper, memory updates. Commit and push this coherent verification unit, immediately link PR16; it will refresh checks. All test fixture changes are test-only, production app code unchanged since last tested source.
+- Remaining: required API26/API36 device CI including actual reboot/locked-user fallback, macOS compile+RunnerTests/simulator artifact, final requirement audit, ready PR+squash, verify main, authorized v0.1.0 prerelease/tag/assets/checksums. Review docs/ACCEPTANCE.md. Physical devices unavailable and remain not tested per requirements.
+- SDK/AVD move verified; C: compatibility junctions lead to D:. Source and frequent compiler caches stay SSD.5554 allocated to our checks;5556 belongs elsewhere. Shared system ANR dialogs cleared after choosing Wait; preserve system/unrelated processes. Capture helper can explicitly grant only our app's test permissions. Task tools/artifacts stay on D:; do not persist task tool paths into app/global config.
+- Server PR tools/watch lack credential; local tool/github.py works with SMART_SHUFFLE_GH=D:/AgentArtifacts/smart-shuffle-alarm/tools/gh/bin/gh.exe process-only. Try PR/watch tools when required, fallback locally after concrete auth error. No sleep/poll loop for PR waits. Memory strict audit required after changes.
+
 ## 2026-12-04 - Author cleanup published; final APK build running
 
 - Feature branchee137b8 includes the user-approved author-only rewrite plus public Android storage/JSON compile fixes and branding cleanup. Main unchanged. Native55 tests pass. Latest QA-readiness and evidence changes need commit/push. Use neutral contributor identity on future commits; no tool branding in repository text or branch author metadata.

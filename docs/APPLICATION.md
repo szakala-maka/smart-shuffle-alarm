@@ -231,3 +231,12 @@ The PCM test decodes samples in-process; it does not exercise a platform codec.
 Real system picker, native just_audio decoder/preview, native scheduling,
 background/killed-app ringing, and iOS delivery are **not tested** by these
 scoped tests. Parent-owned integrated checks establish their own evidence.
+
+## Device codec verification
+
+**Emulator integration-tested (API36, 2026-12-04):**
+`flutter test integration_test/app_flow_test.dart -d emulator-5554 --no-pub --timeout 120s`
+passed. Production just_audio prepared self-authored MP3, M4A, AAC and bundled WAV
+private copies. The same test exercises collection assignment, alarm CRUD/native
+reconciliation and deleted-file fallback. This does not automate the real picker
+UI or prove every frame of every possible imported stream is decodable.

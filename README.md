@@ -1,8 +1,6 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-# smart-alarm-clock
-
-## Smart Shuffle Alarm
+# Smart Shuffle Alarm
 
 Cross-platform Flutter alarm clock with intelligent audio shuffling. Android and
 iOS source, MIT licensed, no analytics. The app is under active development;
@@ -19,8 +17,16 @@ this repository is not yet a verified alarm replacement.
 - Android native exact alarms and playback independently of Dart; iOS 26+
   AlarmKit with notification alarms on iOS 15–25.
 
+<img src="docs/screenshots/alarms-light.png" width="270" alt="Alarm list with next wake-up, Add alarm, library, history and settings navigation">
+<img src="docs/screenshots/sounds-light.png" width="270" alt="Sound library with import, licensed discovery and collections">
+<img src="docs/screenshots/alarm-editor-light.png" width="270" alt="Alarm editor with time, label, recurrence, time zone and Save alarm">
+
+Captured from the running Android API 36 app. See the progress log for the
+separate build, unit-test and native-delivery verification results.
+
 - [Requirements](docs/REQUIREMENTS.md)
 - [Progress and verification levels](docs/PROGRESS.md)
+- [Requirement acceptance audit](docs/ACCEPTANCE.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Android behavior and checks](docs/ANDROID.md)
 - [iOS limitations and AlarmKit assessment](docs/IOS.md)
