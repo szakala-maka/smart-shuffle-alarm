@@ -22,6 +22,12 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get --enforce-lockfile
+      - name: Require an SDK that compiles the AlarmKit path
+        run: |
+          xcodebuild -version
+          SDK_VERSION=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          echo "Simulator SDK: $SDK_VERSION"
+          test "${SDK_VERSION%%.*}" -ge 26
       - run: flutter analyze --fatal-infos
       - run: flutter test
       - run: flutter build ios --simulator --debug --no-codesign

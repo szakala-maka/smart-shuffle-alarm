@@ -1,0 +1,39 @@
+name: Prerelease
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+  android:
+    needs: verify
+    uses: ./.github/workflows/android-build.yml
+    secrets: inherit
+  ios:
+    needs: verify
+    uses: ./.github/workflows/ios-build.yml
+  devices:
+    needs: verify
+    uses: ./.github/workflows/android-emulator.yml
+  publish:
+    needs: [verify, android, ios, devices]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: '{android-artifacts,ios-simulator}-${{ github.sha }}'
+          path: artifacts
+          merge-multiple: true
+      - name: Verify tag and create prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: python3 tool/publish_prerelease.py

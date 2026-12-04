@@ -1,0 +1,92 @@
+# Recovery Notes
+
+This file is the fastest resume point after chat loss, model migration, or interrupted work.
+
+Newest entries should appear first.
+
+## 2026-12-04 — Integrated source ready for CI verification
+
+- Read `docs/PROGRESS.md`, then CURRENT_STATE/RESEARCH_LOG and the sources relevant to any failure. Branch `feature/native-alarm-foundation`; draft PR https://github.com/szakala-maka/smart-shuffle-alarm/pull/16 . Initial main quality gate passed before UI work. No release/tag yet.
+- All seven delegates completed; no child remains running. Full app/domain/native/online code is integrated; main wires OnlineAudioPage and default providers wrap native scheduling in CacheAwareAlarmPlatform.
+- Domain51/application22/online34 module tests passed before latest root integration. Final Dart analysis clean; format59 files zero changes. Root's five new cache tests,14 widget flows,17 JVM tests and device scenarios still need runtime checks.
+- Disk reached124MB free; only exact task-owned failing temp/test processes were cleaned, leaving about240MB at last check. Do not retry heavy local builds/tests blindly or delete shared caches/AVDs. Root first Android build failed on now-fixed transient UI compile errors. Use CI for full checks, then download an x64 APK for emulator5554 only if space permits. Emulator5556 must remain untouched. Reboot checks use disposable CI emulators.
+- Next: push integrated commit if not already pushed (inspect git), link PR16 after every push, inspect CI through appropriate tools, fix failures, verify artifacts/screenshots and device evidence, then required-check squash merge and authorized pre-1.0 prerelease. Do not claim completion until those acceptance gates are met. macOS job47320088483 was queued at last check.
+- Native regression focus: program snapshots/actualSoundId versus requested selectedSoundId, one-shot disabled snooze retention, fallback, exact permission denial, process kill versus force-stop, boot/unlock. Root cache gate prevents eviction/publication races; orphan sweep skips unknown files/links and runs only after successful native reconciliation.
+- Maintain docs/PROGRESS and route new memory evidence here. Final memory strict audit is required after changes. Physical-device iOS ringing remains not tested and simulator ZIP is never an IPA.
+
+## 2026-12-04 — Bootstrap pushed; native integration in progress
+
+- Read `docs/PROGRESS.md` first for the task graph and channel contract, then `project-memory/CURRENT_STATE.md` and relevant source files.
+- Main bootstrap commit `28f7c13`; current branch `feature/native-alarm-foundation`. Existing user README/icon were retained.
+- 45 domain tests / 48 combined domain+SQLite+template tests passed. CI run `47317773052` started; green status not yet verified. UI implementation must wait for green CI per requirements.
+- Root generated Drift schema and started first Android debug compile; native ring/emulator checks not yet run. API36 emulator5554 was at Launcher; emulator5556 is actively used by the separately authorized shared-AVD project and must not be interrupted.
+- Active delegated outputs: iOS implementation/AlarmKit assessment; application service/imports; online provider/cache; native conditional frequency hardening. Inspect returned completions before integration. Parent owns packages, lockfile, shared progress, memory and Git.
+- Next: verify CI, integrate complete backend/platform outputs, add native build workflows and PR, implement UI only once the initial quality gate is green, then test actual native behavior. Do not mark the overall goal complete until required work and verification gaps are resolved or explicitly scoped by the user.
+
+This is not the full source of truth. After reading the latest entry, check the canonical files it names.
+
+## Read this first after interruption
+
+1. Read the latest checkpoint below.
+2. Open the listed canonical docs.
+3. Check `CURRENT_STATE.md` before trusting old claims.
+4. Continue from the stated next recommended step.
+
+## Entry template
+
+```md
+## YYYY-MM-DD - Short checkpoint title
+
+### Done
+
+- ...
+
+### Current state
+
+- ...
+
+### Open issues
+
+- ...
+
+### Next recommended step
+
+- ...
+
+### Canonical docs to trust
+
+- `project-memory/CONTEXT_MANIFEST.md`
+- `project-memory/DOCS_GUIDE.md`
+- `project-memory/CURRENT_STATE.md`
+- `project-memory/HUMAN_BRIEF.md`
+- `project-memory/RECOVERY_NOTES.md`
+```
+
+## 2026-12-04 - Initial continuity checkpoint
+
+### Done
+
+- Initialized continuity memory workspace.
+- Added canonical docs for entry point and workspace orientation, current confirmed truth, planned future work, decisions and why they were made, experiments, investigations, evidence, observations, unverified hypotheses and raw sparks, summary for human decisions, fast resume notes after interruption, rules for where to write information, read order, canonical sources, ignore rules, and project-specific terms.
+
+### Current state
+
+- The workspace is ready to receive project-specific information.
+- No domain-specific current truth has been recorded yet unless added by the user.
+
+### Open issues
+
+- Project purpose and current state still need to be filled in.
+- Any private material should be kept out of canonical docs unless explicitly needed.
+
+### Next recommended step
+
+- Fill in `project-memory/README.md`, `project-memory/CURRENT_STATE.md`, and `project-memory/HUMAN_BRIEF.md` with project-specific context.
+
+### Canonical docs to trust
+
+- `project-memory/CONTEXT_MANIFEST.md`
+- `project-memory/DOCS_GUIDE.md`
+- `project-memory/CURRENT_STATE.md`
+- `project-memory/HUMAN_BRIEF.md`
+- `project-memory/RECOVERY_NOTES.md`

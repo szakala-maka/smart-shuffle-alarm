@@ -1,0 +1,104 @@
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:smart_shuffle_alarm/core/data/alarm_database.dart';
+import 'package:smart_shuffle_alarm/core/platform/alarm_platform.dart';
+import 'package:smart_shuffle_alarm/features/alarms/application/application.dart';
+import 'package:smart_shuffle_alarm/features/alarms/domain/alarm.dart';
+import 'package:smart_shuffle_alarm/features/audio/data/sound_importer.dart';
+import 'package:smart_shuffle_alarm/features/audio/domain/sound.dart';
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets(
+    'device codec, persistent sound copy, CRUD and OS reconciliation',
+    (tester) async {
+      final database = AlarmDatabase(NativeDatabase.memory());
+      const platform = MethodChannelAlarmPlatform();
+      final service = AlarmService(
+        repository: AlarmRepository(database),
+        platform: platform,
+      );
+      final directory = await Directory.systemTemp.createTemp(
+        'smartshuffle-device-import-',
+      );
+      try {
+        await service.initialize();
+        final data = await rootBundle.load('assets/sounds/bright.wav');
+        final bytes = data.buffer.asUint8List(
+          data.offsetInBytes,
+          data.lengthInBytes,
+        );
+        final importer = SoundImporter(
+          picker: () async => PickedSound(
+            name: 'original-bright.wav',
+            size: bytes.length,
+            bytes: Stream<List<int>>.value(bytes),
+          ),
+          directory: () async => directory,
+        );
+        // Uses the production just_audio decoder on this emulator.
+        final imported = (await importer.importSound())!;
+        expect(await File.fromUri(Uri.parse(imported.uri)).exists(), isTrue);
+        await service.saveSound(imported);
+        await service.saveCollection(
+          SoundCollection(
+            id: 'device-collection',
+            name: 'Device sounds',
+            soundIds: [imported.id],
+          ),
+        );
+        final future = DateTime.now().toUtc().add(const Duration(minutes: 10));
+        var alarm = Alarm(
+          id: 'device-flow',
+          label: 'Device import',
+          recurrence: AlarmRecurrence(
+            hour: future.hour,
+            minute: future.minute,
+            timeZone: 'UTC',
+            weekdays: [],
+            oneShotDate: future,
+          ),
+          overrides: AlarmOverrides(collectionId: 'device-collection'),
+        );
+        final created = await service.saveAlarm(alarm);
+        expect(created.schedulingPending, isFalse, reason: created.lastError);
+        expect(
+          created.pendingEntries.any((e) => e['alarmId'] == alarm.id),
+          isTrue,
+        );
+        final scheduled = created.pendingEntries.firstWhere(
+          (e) => e['alarmId'] == alarm.id,
+        );
+        expect((scheduled['soundUris'] as List).first, imported.uri);
+        alarm = alarm.copyWith(label: 'Edited on device');
+        expect(
+          (await service.saveAlarm(alarm)).alarms.single.label,
+          'Edited on device',
+        );
+        // The next reconciliation rejects a deleted private file without blocking.
+        await File.fromUri(Uri.parse(imported.uri)).delete();
+        final refreshed = await service.refresh();
+        expect(
+          refreshed.sounds.firstWhere((s) => s.id == imported.id).available,
+          isFalse,
+        );
+        final fallback = refreshed.pendingEntries.firstWhere(
+          (e) => e['alarmId'] == alarm.id,
+        );
+        expect((fallback['soundUris'] as List).first, bundledFallback.uri);
+        final deleted = await service.deleteAlarm(alarm.id);
+        expect(deleted.alarms, isEmpty);
+        expect(deleted.pendingEntries, isEmpty);
+      } finally {
+        await platform.schedule(entries: [], alarms: []);
+        await service.dispose();
+        await database.close();
+        await directory.delete(recursive: true);
+      }
+    },
+  );
+}

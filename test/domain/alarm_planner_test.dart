@@ -392,4 +392,195 @@ void main() {
     expect(plan.cursor.state.activations, 1);
     expect(() => plan.statesAfterSnooze[id]!.clear(), throwsUnsupportedError);
   });
+
+  test('native program carries all frequencies and confirmed initial state', () {
+    final initial = ShuffleState(currentSoundId: 'b', activations: 7);
+    final history = PlaybackHistory();
+    for (final frequency in ShuffleFrequency.values) {
+      final plan = planner().plan(
+        alarm: alarm(),
+        settings: settings(
+          shuffle: ShuffleConfig(
+            mode: ShuffleMode.sequential,
+            frequency: frequency,
+            everyN: 3,
+          ),
+        ),
+        sounds: sounds,
+        state: initial,
+        history: history,
+        count: 2,
+        programChoiceCount: 6,
+      );
+      final program = plan.selectionProgram!;
+      expect(program['version'], 1);
+      expect(program['frequency'], frequency.name);
+      expect(program['everyN'], 3);
+      expect(program['initialState'], initial.toJson());
+      expect((program['initialSoundUris'] as List).first, sounds[1].uri);
+      final choices = (program['choices'] as List).cast<Map<String, dynamic>>();
+      // These are selection draws, not nominal ring/snooze branches. Native
+      // decides whether the actual action consumes a draw or holds its choice.
+      expect(choices.map((choice) => choice['soundId']), [
+        'c',
+        'a',
+        'b',
+        'c',
+        'a',
+        'b',
+      ]);
+      expect(choices.first['state']['activations'], 7);
+      expect(choices.first['soundUris'].last, bundledFallback.uri);
+      expect(choices.first['state']['currentSoundId'], 'c');
+      expect(program['sounds'][sounds[2].uri], 'c');
+      expect(
+        () => (program['choices'] as List).clear(),
+        throwsUnsupportedError,
+      );
+      expect(
+        plan.entries.every((e) => identical(e.selectionProgram, program)),
+        isTrue,
+      );
+    }
+    expect(initial.activations, 7);
+    expect(history.records, isEmpty);
+  });
+
+  test('native no-repeat tape preserves confirmed bag and complete cycles', () {
+    final plan = planner().plan(
+      alarm: alarm(),
+      settings: settings(),
+      sounds: sounds,
+      state: ShuffleState(
+        currentSoundId: 'a',
+        bag: ['b', 'c'],
+        knownPool: ['a', 'b', 'c'],
+      ),
+      count: 1,
+      programChoiceCount: 8,
+    );
+    final choices = (plan.selectionProgram!['choices'] as List)
+        .cast<Map<String, dynamic>>();
+    final ids = choices.map((choice) => choice['soundId']).toList();
+    expect(ids.take(2), ['b', 'c']);
+    expect(ids.sublist(2, 5).toSet(), {'a', 'b', 'c'});
+    expect(ids.sublist(5, 8).toSet(), {'a', 'b', 'c'});
+    for (var i = 1; i < ids.length; i++) {
+      expect(ids[i], isNot(ids[i - 1]));
+    }
+    expect(choices.first['state']['bag'], ['c']);
+  });
+
+  test(
+    'daily program maps calendar dates in alarm zone independently of actions',
+    () {
+      final plan = planner().plan(
+        alarm: alarm(zone: 'America/New_York'),
+        settings: settings(shuffle: ShuffleConfig(mode: ShuffleMode.daily)),
+        sounds: sounds,
+        after: DateTime.utc(2026, 3, 8, 3),
+        count: 1,
+        programChoiceCount: 2,
+        programDayCount: 4,
+      );
+      final program = plan.selectionProgram!;
+      final daily = program['dailyChoices'] as Map;
+      // At 03:00 UTC it is still the previous calendar day in New York.
+      expect(daily.keys, ['2026-3-7', '2026-3-8', '2026-3-9', '2026-3-10']);
+      expect(program['firstDayKey'], '2026-3-7');
+      expect(program['lastDayKey'], '2026-3-10');
+      for (final day in daily.keys.cast<String>()) {
+        final expected = ShuffleEngine(random: Random(999), clock: clock)
+            .select(
+              config: ShuffleConfig(mode: ShuffleMode.daily),
+              pool: sounds,
+              state: ShuffleState(),
+              history: PlaybackHistory(),
+              trigger: SelectionTrigger.manual,
+              dayKey: day,
+              dailySeed: 'alarm',
+            );
+        expect(daily[day]['soundId'], expected.sound.id);
+      }
+      expect(daily['2026-3-9']['index'], 2);
+    },
+  );
+
+  test(
+    'disabled alarm retains a program for pending native one-shot snoozes',
+    () {
+      final plan = planner().plan(
+        alarm: alarm().copyWith(enabled: false),
+        settings: settings(),
+        sounds: sounds,
+        state: ShuffleState(currentSoundId: 'a', activations: 1),
+        programChoiceCount: 2,
+      );
+      expect(plan.entries, isEmpty);
+      expect(plan.selectionProgram!['initialState']['activations'], 1);
+      expect((plan.selectionProgram!['choices'] as List).length, 2);
+    },
+  );
+
+  test(
+    'selection program has stable content identity and legacy JSON still loads',
+    () {
+      AlarmPlan build() => planner().plan(
+        alarm: alarm(),
+        settings: settings(),
+        sounds: sounds,
+        count: 1,
+        programChoiceCount: 2,
+      );
+      final first = build();
+      expect(first.selectionProgram, build().selectionProgram);
+      final changed = planner().plan(
+        alarm: alarm(),
+        settings: settings(
+          shuffle: ShuffleConfig(frequency: ShuffleFrequency.manual),
+        ),
+        sounds: sounds,
+        count: 1,
+        programChoiceCount: 2,
+      );
+      expect(
+        first.selectionProgram!['id'],
+        isNot(changed.selectionProgram!['id']),
+      );
+      final legacy = first.toJson()..remove('selectionProgram');
+      for (final entry in legacy['entries'] as List) {
+        (entry as Map).remove('selectionProgram');
+      }
+      expect(AlarmPlan.fromJson(legacy).selectionProgram, isNull);
+      expect(
+        AlarmPlan.fromJson(legacy).entries.single.selectionProgram,
+        isNull,
+      );
+    },
+  );
+
+  test('native program rejects empty or excessive horizons', () {
+    for (final choices in [0, -1, 10001]) {
+      expect(
+        () => planner().plan(
+          alarm: alarm(),
+          settings: settings(),
+          sounds: sounds,
+          programChoiceCount: choices,
+        ),
+        throwsArgumentError,
+      );
+    }
+    for (final days in [0, -1, 3661]) {
+      expect(
+        () => planner().plan(
+          alarm: alarm(),
+          settings: settings(),
+          sounds: sounds,
+          programDayCount: days,
+        ),
+        throwsArgumentError,
+      );
+    }
+  });
 }
