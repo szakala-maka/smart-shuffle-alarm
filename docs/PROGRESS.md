@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-04 - Direct Boot and live mobile online audio verified
+
+- **Emulator-tested API36:** run47356556827/job145122527629 passed42/42, explicitly requested Direct Boot. Inspected RUNNING_LOCKED before and at generated fallback playback, RUNNING_UNLOCKED after unlock, actual CE playback on next activation, cleared temporary credential, zero pending/cleanup errors. API26 job145122527989 passed26/26 including reboot. Required evidence guard passed. Issue32 fix is runtime-verified.
+- **Emulator integration-tested API36:** opt-in live_online_audio_test passed98s after build/install. Actual CC BY4.0 Commons Ogg download2176890 bytes, real mobile decoder, stored attribution/hash, offline-only cached native ring, protected cache, dismiss/history and played exclusion. Log device-live-online-installed-granted.log. HTTP was closed and discovery disabled before schedule. Initial run exposed truncated_response for automatic gzip; subsequent setup attempts correctly failed exact permission after Flutter removed its test package. Install matching built target, grant access and --no-uninstall then passed.
+- Fixed HTTP transfer/decoded-length comparison with identity-only equality and unchanged wire/decoded size caps. Focused11 transport tests and full43-test online suite passed; scoped analysis clean. Issue33. No dependency change.
+- iOS47356556864 cancelled before steps: hosted ARM pool could not acquire runner. Official GitHub runner reference confirms standard macos-26-intel; switch preserves SDK26+ compile and native tests. Issue34; execution pending refreshed CI. Source706f64c quality142/Android and both device gates pass, but macOS and final source checks remain required before merge/release.
 ## 2026-12-04 - Required Direct Boot scenario was skipped by runner shell isolation
 
 - **Emulator-tested API36:** run47354068581/job145113796216 passed30 checks, including actual reboot/unlock, process-death playback, force-stop suppression and permission flows. Joined private-import/native-ring integration also passed. Downloaded evidence explicitly records requested.directBoot=false; this does not prove before-first-unlock delivery.

@@ -1,5 +1,11 @@
 # Recovery Notes
 
+## 2026-12-04 - Direct Boot and live cached ring pass; retry Intel macOS
+
+- Source706f64c all Linux gates pass: quality142, Android, API26=26/26, API36=42/42. Inspected actual Direct Boot requested=true, RUNNING_LOCKED fallback, next-activation custom CE playback after RUNNING_UNLOCKED, credential cleared and zero pending. iOS47356556864 cancelled before execution due unavailable ARM capacity; standard macos-26-intel source change ready, actionlint passes. Issue34.
+- New opt-in live online device test passes98s (log device-live-online-installed-granted.log): licensed Commons Ogg2176890 bytes, mobile decoder, cache/hash/credit, closed network before native cached ring, protection, history and played exclusion. Initial compressed metadata failed truncated_response; HTTP identity-only equality fix preserves both caps, focused11 transport regressions pass. Issue33. Follow-up permission setup failed twice because Flutter removes test app by default; exact built target installed before grants plus --no-uninstall succeeds.
+- Current uncommitted changes: online_http.dart + test/online regression + new integration_test/live_online_audio_test.dart, ios runner workflow, online/iOS/progress/acceptance docs and these memory notes. Scoped Dart analysis clean; formatter clean. Full online suite passes43/43 (online-gzip-suite.log), scoped analysis clean and formatting checked; all local session handles terminal. No delegates running.
+- Next: final checks/memory strict audit; commit logical units with neutral identity, push and immediately link PR16. Fresh platform gates required, especially actual Intel macOS compile/RunnerTests. Then final acceptance, ready PR+squash, main green, authorized v0.1.0 prerelease/tag/artifact checksums. No release/tag yet. Persistent PR watch stays active; do not loop/sleep or re-register on wakes. Shared local AVD5554 was not rebooted or assigned credentials.
 ## 2026-12-04 - Fix skipped Direct Boot before trusting device gate
 
 - Remote3fe5f43, main28f7c13, draft PR16; approved author rewrite already published. No delegates/local workloads running. Quality47354068546 passed142; Android47354068677 passed. API36 job145113796216 succeeded30 checks and reboot/unlock, plus joined import/native ring. Evidence/logs downloaded to build/qa/ci-device-3fe5f43-api36*.
@@ -9,6 +15,13 @@
 This file is the fastest resume point after chat loss, model migration, or interrupted work.
 
 Newest entries should appear first.
+
+## 2026-12-04 - Required boot invocation fix pushed; current gates live
+
+- Local/remote706f64c, clean before these evidence notes. PR16 draft, main28f7c13 unchanged. Author cleanup already published; neutral identity maintained. No delegates or local builds running. Latest workflow fix32 passes Direct Boot inline and validates actual requested/playback evidence.
+- Current runs: quality47356556813/job145122527039; Android47356556801/job145122527551; device47356556827/API26job145122527989/API36job145122527629; iOS47356556864/job145122536273. Last authoritative inspection: Linux jobs running, API36 APK build in progress; macOS queued with no runner/steps. Persistent PR watch is active until merge; do not loop/sleep or re-register on wakes.
+- Prior source3fe5f43 quality142 and Android builds passed; inspected device reports API26=26/26, API36=30/30 including actual reboot/unlock. API36 skipped Direct Boot, so no locked-user delivery claim yet. Evidence under build/qa/ci-device-3fe5f43-api{26,36}. New workflow source must pass current gates.
+- Six offline prerelease guard/checksum scenarios pass with subprocess publication mocked; see RESEARCH_LOG. No release/tag exists. Next: inspect actual Direct Boot result and macOS compile/RunnerTests/artifacts, fix failures, final acceptance audit, ready+squash PR, verify main, then authorized v0.1.0 prerelease and downloaded assets/checksums. Evidence notes can join next substantive commit; avoid a memory-only push restarting live CI.
 
 ## 2026-12-04 - CI failure diagnosed; recovery readiness and timezone fix ready
 

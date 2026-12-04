@@ -125,3 +125,13 @@ The OS retains registered alarms/notifications outside the process. It does **no
 - Required CI: `flutter build ios --simulator --no-codesign` using a macOS runner and an iOS 26+ SDK to compile the AlarmKit branch. A successful unsigned simulator build will not prove physical-device ring behavior, signing, entitlements on a real profile, or an installable/distributable IPA.
 
 Compilation risks to resolve in macOS CI: the Flutter 3.50 implicit-engine registrar bridge, SDK-dependent AlarmKit/App Intents existential typing and generated metadata, and the AVAudioFile conversion configuration. APIs were checked against current Apple source declarations; none of those checks substitutes for compiling this Swift implementation.
+
+## Hosted build runner
+
+The required macOS job now uses `macos-26-intel`. Run 47356556864 was cancelled
+before any step executed: GitHub reported that no hosted runner acquired the
+job, with an ARM capacity notice. This is infrastructure failure, not a Swift
+build/test result. GitHub's [current runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
+lists `macos-latest` as ARM and `macos-26-intel` as a standard Intel runner.
+The SDK26+ guard, unsigned simulator build and RunnerTests remain required;
+Intel execution is unverified until the refreshed job runs.
