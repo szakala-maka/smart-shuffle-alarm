@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-04 - API37 exemption diagnostics misclassified by acceptance
+
+- **Emulator-tested, f232319:** API26 run47372712963 passes26 checks; API36 passes42, including actual locked-user fallback, post-unlock custom playback and credential cleanup. Quality and Android build pass. iOS run47372712633 passes unsigned compilation and all five named RunnerTests; source declarations match the successful case names.
+- API37 built and passed the joined import/native CRUD flow, then acceptance failed after background playback. Inspected audio evidence shows a routed `USAGE_ALARM` player, `state:started`, `mutedState:none`, default hardening policy and granted alarm exemption. Stable AOSP android-17.0.0_r2 confirms reason4=ALARM and "would be" diagnostics describe bypassed enforcement. The original blanket log check was incorrect; no production permission change is needed.
+- **Unit-tested:** nine Python regressions cover the narrow exemption parser, actual/unknown blocking, missing or muted players, other UIDs, historical records and policy overrides. Replayed both real CI snapshots successfully. The required quality workflow now runs these tests. The full API37 lifecycle/reboot/Direct Boot scenarios still need a fresh emulator pass.
+- **Artifact inspection:** f232319 Android CI archives have valid CRCs; debug APK signature verifies, release APK/AAB are unsigned, APK manifests confirm min26/target37/compile37/version0.1.0+1. Physical audibility and Apple delivery remain not tested. No merge or release yet.
+
 ## 2026-12-04 - iOS native gate passes; latest Android target corrected
 
 - **macOS build/native-tested:** source41c801b run47364544095 passes144 host tests, unsigned simulator build and all five named RunnerTests. Inspected full log and retained xcresult artifact; simulator ZIP CRCs valid, ARM64/x86_64 Mach-O platform7, minimum15/version0.1.0+1, no app signature, actual AlarmKit framework linked. ZIP SHA256b4e543d03bbdce47c3c78a118ffb155ac75d560e8c9f530533602561b02a0b1c. Physical/actual Apple delivery remains not tested.
@@ -98,14 +105,14 @@
 
 | ID | Depends on | Owner / files | Acceptance / validation | Status |
 | --- | --- | --- | --- | --- |
-| INFRA | — | Root: packages, lockfile, CI, repository, docs/PROGRESS.md | Public repo verified; main CI green | Initial quality gate complete; native build workflows prepared |
+| INFRA | — | Root: packages, lockfile, CI, repository, docs/PROGRESS.md | Public repo verified; main CI green | Bootstrap passed; six protected PR checks configured |
 | DOMAIN | — | Domain agent: lib/features/alarms/domain, lib/features/audio/domain, test/domain, docs/SHUFFLE.md | Seeded tests cover shuffle, recurrence/DST, planner and inheritance | Complete: 51 unit tests |
-| ANDROID | — | Android agent: android/, docs/ANDROID.md | Native persisted exact alarms, foreground playback, actions, reboot/time reconciliation; APK/emulator checks by root | Implemented; integration pending |
-| IOS | — | iOS agent: ios/, docs/IOS.md | Apple source assessment; real local scheduling and honest limitations; unsigned build in macOS CI | Implemented; macOS job queued |
-| DATA | DOMAIN | Application agent: alarms/application, audio/data; root: Drift schema/platform bridge | Persistence and scheduling reconciliation integration tests | Implemented: 22 module tests; final integration pending |
-| ONLINE | DOMAIN | Online agent/root: features/online, test/online, docs/ONLINE_AUDIO.md | Provider licensing and verified offline cache tests | Implemented: 34 baseline tests/live search; final integration pending |
-| UI | INFRA, DATA | UI agent: presentation, main/app, widget tests | Alarm CRUD, theme/settings, active alarm, collections/import/history | Implemented, static checks clean; runtime pending |
-| QA | DOMAIN, ANDROID, IOS, DATA, UI | Root | Analyze/tests/build, emulator lifecycle tests; record device gaps | In progress |
+| ANDROID | — | Android agent: android/, docs/ANDROID.md | Native persisted exact alarms, foreground playback, actions, reboot/time reconciliation; APK/emulator checks by root | 55 JVM tests and API26/36 runtime pass; API37 audio acceptance under investigation |
+| IOS | — | iOS agent: ios/, docs/IOS.md | Apple source assessment; real local scheduling and honest limitations; unsigned build in macOS CI | macOS unsigned build and 5 RunnerTests passed at41c801b; final-source CI pending |
+| DATA | DOMAIN | Application agent: alarms/application, audio/data; root: Drift schema/platform bridge | Persistence and scheduling reconciliation integration tests | Integrated in passing 144-test host suite, including replay/revision/cache regressions |
+| ONLINE | DOMAIN | Online agent/root: features/online, test/online, docs/ONLINE_AUDIO.md | Provider licensing and verified offline cache tests | 43 online tests and real API36 licensed download/offline ring pass |
+| UI | INFRA, DATA | UI agent: presentation, main/app, widget tests | Alarm CRUD, theme/settings, active alarm, collections/import/history | 16 host widget flows and API26/36 native/import CRUD integration pass; screenshots inspected |
+| QA | DOMAIN, ANDROID, IOS, DATA, UI | Root | Analyze/tests/build, emulator lifecycle tests; record device gaps | Final API37 and final-source platform gates in progress; physical devices unavailable |
 | RELEASE | QA | Root | Passing tagged prerelease CI and verified artifacts | Pending |
 
 ## Platform contract v1

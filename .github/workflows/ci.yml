@@ -24,6 +24,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get --enforce-lockfile
+      - run: python3 -m unittest discover -s tool/tests -p 'test_*.py'
       - run: dart format --output=none --set-exit-if-changed lib test integration_test
       - run: flutter analyze --fatal-infos
       - run: flutter test --timeout 60s --concurrency=2 --coverage --machine > test-results.json

@@ -1,0 +1,45 @@
+"""Interpret API37 framework diagnostics without mistaking exemptions for failures."""
+import re
+
+
+def evaluate_audio_policy(dump, logs, package, uid):
+    """Require an active, routed, unmuted alarm player and no actual rejection.
+
+    In android-17.0.0_r2, HardeningEnforcer and AudioService log "would be"
+    when the restriction was bypassed; exemption/reason 4 is ALARM. Accept only
+    those exact forms, with this application's UID. Unknown diagnostics fail.
+    """
+    identity = re.escape(package) + rf" \({uid}\)"
+    alarm_exemptions = (
+        rf"AudioHardening:? focus request for req \d+ would be ignored for {identity}, "
+        r".+, level: full usage: 4 exemption: 4",
+        rf"AudioHardening:? background playback would be muted for {identity}, "
+        r"level: full, reason: 4, usage: USAGE_ALARM",
+    )
+    diagnostics = [line.strip() for line in (dump + "\n" + logs).splitlines()
+                   if "AudioHardening" in line and package in line]
+    exempted, rejected = [], []
+    for line in diagnostics:
+        target = exempted if any(re.search(pattern + r"$", line)
+                                 for pattern in alarm_exemptions) else rejected
+        target.append(line)
+
+    # Inspect the current players section only: historical "event:started" or
+    # another application's unmuted player cannot establish current playback.
+    players = dump.partition("  players:")[2].split("\n\n", 1)[0].splitlines()
+    current = [line.strip() for line in players
+               if "AudioPlaybackConfiguration " in line and
+               re.search(rf"\bu/pid:{uid}/\d+\b", line) and
+               "state:started " in line and "usage=USAGE_ALARM " in line]
+    audible = [line for line in current
+               if "mutedState:none " in line and
+               re.search(r"\bdeviceIds:\[\d+(?:,\s*\d+)*\]", line)]
+    normal_policy = bool(re.search(r"^\s*mHardeningOverride=0\s*$", dump, re.M))
+    return {
+        "passed": not rejected and bool(audible) and len(audible) == len(current) and normal_policy,
+        "uid": uid,
+        "normalPolicy": normal_policy,
+        "activeAlarmPlayers": current,
+        "exemptedDiagnostics": exempted,
+        "rejectedDiagnostics": rejected,
+    }

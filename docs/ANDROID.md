@@ -170,3 +170,16 @@ API37 acceptance captures `dumpsys audio` and hardening logs after foreground,
 background, process-death, snooze, fallback, reboot, locked-boot and post-unlock
 rings, and fails on a package-specific hardening rejection. These diagnostics
 complement actual native events; they do not prove physical audibility.
+
+API37 logs also describe **bypassed** restrictions. In stable AOSP
+[`HardeningEnforcer`](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-17.0.0_r2/services/core/java/com/android/server/audio/HardeningEnforcer.java#462),
+"would be ignored" means focus was not blocked. In
+[`AudioService`](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-17.0.0_r2/services/core/java/com/android/server/audio/AudioService.java#1035),
+"would be muted" means enforcement was bypassed; exemption/reason `4` is ALARM.
+The acceptance parser permits only these two exact full-level alarm exemptions
+for this package/UID. It rejects actual blocking, other exemptions and unknown
+messages, and independently requires a current, routed `USAGE_ALARM` player
+with `state:started`, `mutedState:none`, and the default hardening policy.
+Historical playback records cannot satisfy this check. Nine Python regression
+tests run in the required quality workflow. No additional permission or audio
+policy override is needed.

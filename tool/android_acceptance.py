@@ -19,6 +19,8 @@ import time
 import xml.etree.ElementTree as ET
 import zipfile
 
+from android_audio_policy import evaluate_audio_policy
+
 PACKAGE = "org.smartshuffle.smart_shuffle_alarm"
 PLAN_PATH = f"/data/user_de/0/{PACKAGE}/files/native_alarm_plan_v1.json"
 CUSTOM_PATH = f"/data/user/0/{PACKAGE}/files/qa-direct-boot.wav"
@@ -79,9 +81,13 @@ def check_audio_policy(phase):
     text = dump + "\n" + logs
     args.output.parent.mkdir(parents=True, exist_ok=True)
     (args.output.parent / f"audio-policy-{phase}.txt").write_text(text, encoding="utf-8")
-    blocked = [line for line in text.splitlines()
-               if "AudioHardening" in line and PACKAGE in line]
-    check(f"API37 alarm audio has no hardening rejection ({phase})", not blocked, blocked)
+    packages = shell("cmd", "package", "list", "packages", "--user", "0", "-U", PACKAGE)
+    match = re.search(rf"^package:{re.escape(PACKAGE)} uid:(\d+)\s*$", packages, re.M)
+    if not match:
+        raise RuntimeError(f"Cannot identify alarm playback UID: {packages}")
+    observation = evaluate_audio_policy(dump, logs, PACKAGE, int(match.group(1)))
+    check(f"API37 alarm audio has no hardening rejection ({phase})",
+          observation["passed"], observation)
 
 
 def state():
