@@ -1,5 +1,26 @@
 # Progress
 
+## 2026-12-04 - Final integration quality and native unit gate
+
+- **Unit/integration-tested:** quality CI run47338376119 succeeded for source85f0535; downloaded machine report confirms141 successful tests, zero skips, overall success. Author-only rewrite2684721 has an identical source tree. Refreshed CI follows the final native compile fix.
+- **Unit-tested:** native JVM55 tests pass after public-SDK compile fixes:11 timeline,15 storage migration,2 locked audio policy,20 selection and7 revision. Command: `android/gradlew.bat ':app:testDebugUnitTest' '--console=plain' '-Pkotlin.compiler.execution.strategy=in-process' '--max-workers=2'`. Local commitfb65a88 uses ApplicationInfo.dataDir for legacy CE migration and Android-compatible JSON assertions.
+- Online planning now enforces exclude-played, metadata/size/key/hash verification; durable cache metadata protects and records retained audio after catalog deletion, including disabled definition programs with snoozes. Five new integration regressions pass. Foreground iOS signals update active Flutter controls;16 presentation tests pass.
+- Local combined run under memory pressure failed after129 passes due a45-second widget timeout and cascading harness guards. This is recorded as a failure; the exact-source CI141-test pass is separate evidence. Analysis clean, formatting62 files unchanged, actionlint and seven Python scripts pass.
+- SDK/AVD migration is complete with preserved C: junctions. Primary emulator5554 reports boot complete;5556 remains owned elsewhere. Source and active build caches remain on SSD. Latest x64 APK build and expanded local native acceptance are in progress.
+- User-approved author-only force-with-lease replaced the two feature commits with neutral contributor identity; source trees are byte-identical and rollback bundle verified outside the repository. Public branch author/committer history contains only the user's identity and Smart Shuffle Alarm Contributors. Repository branding references removed. No global instruction/configuration or app-owned checkpoint refs were modified.
+- Remaining: latest APK/emulator acceptance, verified screenshots, refreshed required API26/API36 and macOS gates, requirement audit, squash merge and authorized v0.1.0 prerelease. Physical-device behavior remains not tested. No release exists.
+
+## 2026-12-04 - Reliability regression verification
+
+- Draft PR16 remains open; current local fixes are not yet pushed. The previous CI snapshot6b64752 failed/cancelled; it does not validate these fixes.
+- **Unit/integration-tested:** all133 host tests passed together (`flutter test --no-pub --concurrency=2 --reporter expanded`), including120 backend and13 presentation tests. Native JVM suite38 passed before Direct Boot changes.
+- **Emulator-tested API36:** successful x64 debug build; real Dart selection program rings after ordinary process death, native FGS, snooze/second activation, disabled-one-shot retention, dismiss, missing-file fallback. All15 acceptance checks passed, cleanup zero pending. Physical-device audio remains **not tested**.
+- Timezone/local-policy and backward-clock horizon fixes, revision-protected publication/retries, actual fallback history and cache tracking are implemented with regressions. Provider scoping and widget teardown fixes pass the full host suite. Follow-up audit issues25-28 (online eligibility/integrity/retention and iOS foreground signaling) are being fixed and require fresh regression evidence.
+- **Integration-tested:** live permitted Commons download with saved attribution/hash and complete desktop FFmpeg decoding. Mobile online playback remains **not tested**.
+- Direct Boot storage/migration is being integrated; new acceptance covers foreground/background, honest force-stop suppression and disposable-CI before-unlock fallback. API36 will run the latter routinely; API26 remains opt-in pending encryption support. New native code/build/runtime remains **not tested** until executed.
+- User-authorized SDK/AVD migration is coordinated elsewhere. AVD move verified; SDK copy still underway. Android tooling stays idle until its verification finishes; source and active compiler caches remain on SSD. Full release/CI checks, verified screenshots, squash merge and authorized v0.1.0 prerelease remain pending.
+- Detailed commands, artifact hash, failed experiments and resume steps are in project-memory/RESEARCH_LOG.md and RECOVERY_NOTES.md. Earlier sections below are historical checkpoints.
+
 ## 2026-12-04 — Integrated implementation; verification in progress
 
 - [Draft PR #16](https://github.com/szakala-maka/smart-shuffle-alarm/pull/16), branch `feature/native-alarm-foundation`. All seven delegated tasks completed; root integrated their outputs. No prerelease/tag has been published.
@@ -12,7 +33,7 @@
 - Local first Android debug build **failed** after 13m41s on UI errors then being edited (unsupported Switch semanticLabel and nullable preview); those were fixed and full Dart analysis passed. No successful APK build or emulator ring is claimed.
 - Workstation disk reached 124MB free. Only the root's exact failed-test temporary directory was cleaned; free space was then about 240MB. Shared AVDs/caches/processes were preserved. Heavy checks move to CI; API36 shared emulator5554 may receive the eventual CI APK, while emulator5556 remains untouched.
 - Prepared pinned CI workflows for quality, Android debug/release APK/AAB + 17 JVM tests, iOS unsigned simulator build requiring SDK26+, API26/API36 emulator import/CRUD/codec/native ring/snooze/dismiss/fallback/reboot tests, and test-gated prereleases. New integration/host scripts are **not tested** until those runs execute.
-- `main` branch protection was applied through the GitHub API: PRs, strict quality/platform/device checks and linear history. Fifteen feature issues and four version milestones exist. T3 issue-link attempts failed because its tracker integration is unavailable; the PR linked successfully.
+- `main` branch protection was applied through the GitHub API: PRs, strict quality/platform/device checks and linear history. Fifteen feature issues and four version milestones exist. Tracker issue-link attempts failed because its tracker integration is unavailable; the PR linked successfully.
 - Required next steps: push this integrated source, fix all CI failures, inspect emulator evidence and screenshots, verify local launch if resources permit, complete README screenshots, squash only after required checks pass, then tag/verify the authorized v0.1.0 prerelease. Physical-device ringing remains **not tested**; no signed IPA is possible without credentials.
 
 ## Bootstrap evidence

@@ -4,6 +4,17 @@ This file is the fastest resume point after chat loss, model migration, or inter
 
 Newest entries should appear first.
 
+## 2026-12-04 - Author cleanup published; final APK build running
+
+- Feature branch remote2684721 is a user-approved author-only rewrite of85f0535; source trees identical. Main unchanged. Localfb65a88 fixes public Android storage/JSON compile APIs, native55 tests pass. README/progress/memory docs still need commit/push. Use neutral contributor identity on future commits; no tool branding in repository text or branch author metadata.
+- Quality CI47338376119 passed141 tests at source85f0535 (artifact inspected). Local concurrent full run failed after129 at a45s widget timeout under memory pressure; record separately, not passed. New backend72/presentation16 scoped checks passed. All delegates complete; none running.
+- **Running local APK build session74290:** flutter build apk --debug --target-platform android-x64 --no-pub; log build/qa/android-debug-build-final.log. Poll same handle; do not restart on observation timeout. All native55 tests passed in log native-unit-tests-verified.log after replacing nonpublic CE accessor and JSONObject.similar.
+- SDK/AVD migration verified and preserved C: junctions. Primary emulator5554 reports sys.boot_completed=1;5556 belongs elsewhere and must remain untouched. Reboot/PIN tests only on disposable CI. Latest local acceptance should use5554 without --reboot/--direct-boot, then semantic screenshots; never force-stop unrelated packages.
+- Next: latest APK acceptance; README screenshots; docs evidence/memory audit; commit/push native compile fix+docs and immediately link PR16; resolve required quality/android/ios/API26/API36 checks; final audit then squash/main/prerelease. CI tools lack server credential; existing local helper works with SMART_SHUFFLE_GH process-only. Watch tool still must be attempted before waiting; do not claim success if it errors.
+- Portable gh D:/AgentArtifacts/smart-shuffle-alarm/tools/gh/bin/gh.exe; actionlint at tools/actionlint/actionlint.exe. Task TEMP/TMP may be D:/AgentArtifacts/smart-shuffle-alarm/temp process-only. Preserve source/active compiler caches on SSD. Resource recheck16GB/six CPUs.
+- Issues17-29 open. Tracker linking unavailable (attempted). Current required CI must use latest head; the author-only rewrite cancels/restarts runs despite identical source. No release yet, Swift/native/physical behavior remain pending.
+
+
 ## 2026-12-04 — Integrated source ready for CI verification
 
 - Read `docs/PROGRESS.md`, then CURRENT_STATE/RESEARCH_LOG and the sources relevant to any failure. Branch `feature/native-alarm-foundation`; draft PR https://github.com/szakala-maka/smart-shuffle-alarm/pull/16 . Initial main quality gate passed before UI work. No release/tag yet.

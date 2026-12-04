@@ -1,18 +1,17 @@
 # Current State
 
-## Integrated source state — 2026-12-04
+## Integrated source state - 2026-12-04
 
-- Goal: production-oriented Flutter Android/iOS Smart Shuffle Alarm; source requirements in `docs/REQUIREMENTS.md`; phase/task/verification tracker in `docs/PROGRESS.md`.
-- Public repository: https://github.com/szakala-maka/smart-shuffle-alarm. Initial main quality CI run47317773052 succeeded at bootstrap SHA28f7c13. Draft PR https://github.com/szakala-maka/smart-shuffle-alarm/pull/16 holds integrated work; no release exists yet.
-- Flutter 3.50.1 stable / Dart 3.14.0; committed lockfile. Windows with Android SDK36 and JDK17, no local Xcode.
-- Pure Dart domain implements all six modes/frequencies, recurrence/DST/timezones, inheritance, 14 occurrences and separate projected/confirmed state. Android consumes a persisted 256-choice selection program; daily mode includes366 civil dates. Finite exhaustion holds a local chain; unlimited parity is not claimed.
-- Module handoff test results: domain51, application22, online34 passed separately. Initial combined SQLite/domain/template suite48 passed before later changes. Root integration adds five cache tests and device codec/CRUD tests; those and14 widget flows remain runtime-unverified after disk exhaustion. Evidence is in RESEARCH_LOG and docs/PROGRESS.md.
-- Source exists for Android native exact AlarmManager/playback/reconciliation/actions, iOS26+ AlarmKit plus15-25 notification fallback, Drift/event/outbox services, Riverpod alarm/library/settings/history UI, imports/preview, and opt-in online discovery/download cache. Native compilation/ring behavior and visual layout remain unverified.
-- Root connected cache protection/actual playback to the OS publication boundary with a shared mutation gate, safe generated-orphan sweep and actual fallback sound identity. Discover sounds is wired into the main app. Full Dart analysis is clean and formatting checked59 files with zero changes.
-- All seven delegated tasks finished. No child is running. Local first Android build failed on UI source then being edited; compile errors were fixed, but no successful local APK build is claimed. macOS CI was queued at the last check.
-- Local free disk fell to124MB and recovered to about240MB after exact task-temp cleanup; full widget/cache tests stopped rather than passed. Shared caches/AVDs and other processes were preserved. Heavy checks are configured in CI for API26/API36 and iOSSDK26+.
-- Main protection requires PRs, quality/native/device checks and linear history. Fifteen feature issues/four milestones exist; T3 tracker issue-link attempts failed because the tracker integration is unavailable. PR16 linked successfully.
-- Original staged README and icon retained. New feature branch `feature/native-alarm-foundation` holds subsequent work. No signing credentials stored or requested; unsigned builds are the default.
+- Goal and source requirements: `docs/REQUIREMENTS.md`; phase tracker: `docs/PROGRESS.md`. Public repository https://github.com/szakala-maka/smart-shuffle-alarm, draft PR16, branch `feature/native-alarm-foundation`; no release yet.
+- Flutter3.50.1 / Dart3.14 / JDK17 / SDK36. Source and active compiler caches stay on SSD. SDK/AVDs now use HDD through preserved C: junctions; primary emulator5554 booted,5556 remains owned elsewhere.
+- **Unit/integration-tested:** exact-source quality CI47338376119 passed141 tests with zero skips, including online/cache and iOS-signal fixes. Local memory-contended full run failed; scoped backend72/presentation16 passed. See RESEARCH_LOG for commands.
+- **Emulator-tested API36:** the pre-Direct-Boot worktree APK built and passed real Dart-program delivery after process death, native foreground playback, snooze, disabled-one-shot snooze retention, dismiss and missing-file fallback. No physical-device claim.
+- **Unit-tested:** native JVM55 tests passed after public-API compile fixes, covering selection, timeline, revision guards, storage migration and locked audio policy. Latest APK/device checks remain pending.
+- Native publication uses optimistic `nativeRevision`/`expectedRevision`; conflicts replay/replan with bounded retry. Late fallback records actual audio without another activation, and retained native state protects newer choices. Regression evidence is in RESEARCH_LOG.
+- Android direct-boot source compiles and its migration/policy tests pass; runtime before first unlock is not yet verified. iOS26+ AlarmKit and15-25 notification source exists; Swift/macOS compilation and physical-device delivery remain unverified.
+- All six shuffle modes/frequencies and finite programs are implemented. Native capability supportsExactShuffleFrequencies is false; exhausted programs hold a local chain. Native events and confirmed history remain separate from projected plans.
+- **Integration-tested:** live Commons search and bounded licensed download, saved attribution/checksum and complete desktop FFmpeg decoding. Mobile online codec/cache playback remains a separate verification gap.
+- PR16 feature head2684721 contains the user-approved author-only rewrite; local native compile fixfb65a88 awaits push. Source-equivalent quality CI passed; refreshed platform gates remain required. Main protection requires quality, Android, iOS and API26/36 device checks. No signing credentials stored; unsigned output is explicit.
 
 Last updated: 2026-12-04
 
