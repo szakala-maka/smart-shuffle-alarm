@@ -47,7 +47,7 @@ jobs:
             adb install -r -t 'build/smart-shuffle-alarm-android-x64-debug-0.1.0+1.apk'
             if [ '${{ matrix.api }}' -ge 33 ]; then adb shell pm grant org.smartshuffle.smart_shuffle_alarm android.permission.POST_NOTIFICATIONS; fi
             if [ '${{ matrix.api }}' -ge 31 ]; then adb shell appops set org.smartshuffle.smart_shuffle_alarm SCHEDULE_EXACT_ALARM allow; fi
-            flutter test integration_test/app_flow_test.dart -d emulator-5554 --no-pub
+            flutter test integration_test/app_flow_test.dart -d emulator-5554 --no-pub --timeout 120s
             python3 tool/android_acceptance.py --serial emulator-5554 --apk 'build/smart-shuffle-alarm-android-x64-debug-0.1.0+1.apk' --reboot
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

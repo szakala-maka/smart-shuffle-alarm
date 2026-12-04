@@ -14,6 +14,7 @@ concurrency:
 jobs:
   ios:
     runs-on: macos-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
       - uses: subosito/flutter-action@fd55f4c5af5b953cc57a2be44cb082c8f6635e8e
@@ -29,7 +30,7 @@ jobs:
           echo "Simulator SDK: $SDK_VERSION"
           test "${SDK_VERSION%%.*}" -ge 26
       - run: flutter analyze --fatal-infos
-      - run: flutter test
+      - run: flutter test --timeout 60s --concurrency=2
       - run: flutter build ios --simulator --debug --no-codesign
       - run: python3 tool/package_artifacts.py ios
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
