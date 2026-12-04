@@ -60,7 +60,7 @@ final onlineAudioServiceProvider = FutureProvider<OnlineAudioService>((
     store: store,
     operationGate: gate,
   );
-});
+}, dependencies: [alarmServiceProvider]);
 
 class OnlineAudioPage extends ConsumerWidget {
   const OnlineAudioPage({super.key});

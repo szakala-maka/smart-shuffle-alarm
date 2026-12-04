@@ -21,10 +21,13 @@ class FakeAlarmPlatform implements AlarmPlatform {
   bool failEvents = false;
   bool exactPermission = true;
   int scheduleCalls = 0;
+  int? nativeRevision;
+  Future<void> Function()? beforeSchedule;
   Future<void> Function(List<String>)? beforeAcknowledge;
 
   @override
   Future<Json> status() async => {
+    if (nativeRevision != null) 'nativeRevision': nativeRevision,
     'exactAlarms': exactPermission,
     'activeEntry': active,
     'pendingEntries': [...entries, ...snoozes],
@@ -35,14 +38,20 @@ class FakeAlarmPlatform implements AlarmPlatform {
   Future<Json> schedule({
     required List<Json> entries,
     required List<Json> alarms,
+    int? expectedRevision,
   }) async {
     scheduleCalls++;
+    await beforeSchedule?.call();
+    if (expectedRevision != null && expectedRevision != nativeRevision) {
+      return {...await status(), 'scheduleConflict': true};
+    }
     if (failSchedule) throw StateError('OS scheduling interrupted');
     this.entries = entries;
     definitions = alarms;
     // Contract: replacing regular plans preserves active rings and snoozes.
     final existing = alarms.map((a) => a['id']).toSet();
     snoozes = snoozes.where((e) => existing.contains(e['alarmId'])).toList();
+    if (nativeRevision != null) nativeRevision = nativeRevision! + 1;
     return status();
   }
 
@@ -668,6 +677,133 @@ void main() {
       'manual',
     );
   });
+
+  test('native action between replay and publication rejects stale plan and retries', () async {
+    platform.nativeRevision = 0;
+    await service.saveAlarm(alarm('a'));
+    final entry = platform.entries.first;
+    final native = ShuffleState(
+      currentSoundId: 'bundled-bright',
+      activations: 7,
+    );
+    platform.beforeSchedule = () async {
+      platform.beforeSchedule = null;
+      platform.nativeRevision = platform.nativeRevision! + 1;
+      platform.queuedEvents.add({
+        'id': 'racing-ring',
+        'alarmId': 'a',
+        'occurrenceId': entry['id'],
+        'type': 'ring',
+        'atMs': entry['fireAtMs'],
+        'soundUri': 'asset:///sounds/bright.wav',
+        'shuffleState': native.toJson(),
+      });
+    };
+    final calls = platform.scheduleCalls;
+    final snapshot = await service.setTheme('dark');
+    expect(platform.scheduleCalls - calls, 2);
+    expect(snapshot.theme, 'dark');
+    expect(snapshot.schedulingPending, isFalse);
+    expect(snapshot.shuffleStates['a']!.activations, 7);
+    expect(snapshot.history['a']!.records.single.eventId, 'racing-ring');
+    final program = platform.definitions.single['selectionProgram'] as Map;
+    expect((program['initialState'] as Map)['activations'], 7);
+    expect(platform.queuedEvents, isEmpty);
+  });
+
+  test(
+    'continuous native conflicts stay bounded and retain saved edit',
+    () async {
+      platform.nativeRevision = 0;
+      await service.saveAlarm(alarm('a'));
+      platform.beforeSchedule = () async {
+        platform.nativeRevision = platform.nativeRevision! + 1;
+      };
+      final calls = platform.scheduleCalls;
+      final pending = await service.setTheme('dark');
+      expect(platform.scheduleCalls - calls, 3);
+      expect(pending.theme, 'dark');
+      expect(pending.schedulingPending, isTrue);
+      expect(pending.lastError, contains('changed during scheduling'));
+      platform.beforeSchedule = null;
+      expect((await service.refresh()).schedulingPending, isFalse);
+    },
+  );
+
+  test('decoder fallback after a ring records changed audio without another activation', () async {
+    await service.saveAlarm(alarm('a'));
+    final entry = platform.entries.first;
+    final native = ShuffleState(
+      currentSoundId: 'bundled-gentle',
+      activations: 1,
+    );
+    final retained = ShuffleState(
+      currentSoundId: 'bundled-pulse',
+      activations: 1,
+    );
+    Map<String, dynamic> event(
+      String id,
+      String type,
+      String uri,
+      int offset,
+    ) => {
+      'id': id,
+      'alarmId': 'a',
+      'occurrenceId': entry['id'],
+      'type': type,
+      'atMs': (entry['fireAtMs'] as int) + offset,
+      'soundUri': uri,
+      'snoozeCursor': 0,
+      'shuffleState': native.toJson(),
+      if (type == 'fallback') 'retainedShuffleState': retained.toJson(),
+    };
+    platform.queuedEvents = [
+      event('initial', 'ring', 'asset:///sounds/gentle.wav', 0),
+      event('changed', 'fallback', 'asset:///sounds/bright.wav', 1),
+      event('duplicate', 'fallback', 'asset:///sounds/bright.wav', 2),
+    ];
+    final snapshot = await service.refresh();
+    expect(snapshot.history['a']!.records.map((r) => r.soundId), [
+      'bundled-gentle',
+      'bundled-bright',
+    ]);
+    expect(snapshot.shuffleStates['a']!.activations, 1);
+    expect(
+      snapshot.shuffleStates['a']!.currentSoundId,
+      'bundled-pulse',
+      reason: 'Late audio must retain newer native choice',
+    );
+  });
+
+  test(
+    'retained native next choice is separate from actual ring identity',
+    () async {
+      await service.saveAlarm(alarm('a'));
+      final entry = platform.entries.first;
+      platform.queuedEvents = [
+        {
+          'id': 'late-ring',
+          'alarmId': 'a',
+          'occurrenceId': entry['id'],
+          'type': 'ring',
+          'atMs': entry['fireAtMs'],
+          'soundUri': 'asset:///sounds/gentle.wav',
+          'shuffleState': ShuffleState(
+            currentSoundId: 'bundled-gentle',
+            activations: 1,
+          ).toJson(),
+          'retainedShuffleState': ShuffleState(
+            currentSoundId: 'bundled-bright',
+            activations: 1,
+          ).toJson(),
+        },
+      ];
+      final snapshot = await service.refresh();
+      expect(snapshot.history['a']!.records.single.soundId, 'bundled-gentle');
+      expect(snapshot.shuffleStates['a']!.currentSoundId, 'bundled-bright');
+      expect(snapshot.shuffleStates['a']!.activations, 1);
+    },
+  );
 
   test('SQLite close/reopen retains alarm and settings', () async {
     await service.dispose();

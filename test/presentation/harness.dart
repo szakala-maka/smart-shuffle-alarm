@@ -1,9 +1,14 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart' show MaterialApp;
 import 'package:smart_shuffle_alarm/core/data/alarm_database.dart';
 import 'package:smart_shuffle_alarm/core/platform/alarm_platform.dart';
+import 'package:smart_shuffle_alarm/core/presentation/providers.dart';
 import 'package:smart_shuffle_alarm/features/alarms/application/application.dart';
 
 class PresentationPlatform implements AlarmPlatform {
@@ -38,6 +43,7 @@ class PresentationPlatform implements AlarmPlatform {
   Future<Json> schedule({
     required List<Json> entries,
     required List<Json> alarms,
+    int? expectedRevision,
   }) async {
     if (failSchedule) throw StateError('Test schedule failure');
     this.entries = entries;
@@ -101,11 +107,84 @@ class PresentationHarness {
   }
 }
 
-/// SQLite futures need real event-loop turns, independently of fake frame time.
+void presentationTest(
+  String description,
+  Future<void> Function(WidgetTester tester, PresentationHarness harness) body,
+) {
+  testWidgets(description, (tester) async {
+    final harness = (await tester.runAsync(PresentationHarness.create))!;
+    try {
+      await body(tester, harness);
+    } finally {
+      // Unsubscribe providers before real-IO teardown, even when an assertion
+      // fails. Otherwise close() can await a listener stuck in the fake zone.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+      await tester.runAsync(harness.dispose);
+    }
+  }, timeout: const Timeout(Duration(seconds: 45)));
+}
+
+/// Interleave real SQLite work with fake frames. pumpAndSettle alone can spin a
+/// progress animation while starving real IO; direct service setup uses runAsync.
 Future<void> settleApp(WidgetTester tester) async {
-  await tester.pump();
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 40)),
+  Future<void>? pending;
+  var finished = false;
+  for (var frame = 0; frame < 500; frame++) {
+    await tester.pump(const Duration(milliseconds: 50));
+    final applications = find.byType(MaterialApp);
+    if (applications.evaluate().isNotEmpty) {
+      final service = ProviderScope.containerOf(
+        tester.element(applications.first),
+      ).read(alarmServiceProvider);
+      final next = service.waitForIdle();
+      if (!identical(next, pending)) {
+        pending = next;
+        finished = false;
+        await tester.runAsync(() async {
+          unawaited(
+            next.then((_) {
+              if (identical(pending, next)) finished = true;
+            }),
+          );
+        });
+      }
+    } else {
+      finished = true;
+    }
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    if (frame >= 6 && finished && !tester.binding.hasScheduledFrame) return;
+  }
+  throw StateError('The UI did not settle while allowing real database work');
+}
+
+Future<void> reveal(WidgetTester tester, Finder target, double delta) async {
+  await tester.scrollUntilVisible(
+    target,
+    delta,
+    scrollable: find
+        .byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.down,
+        )
+        .first,
   );
-  await tester.pumpAndSettle();
+  await settleApp(tester);
+}
+
+Future<void> waitForApp(WidgetTester tester, bool Function() ready) async {
+  for (var turn = 0; turn < 300; turn++) {
+    await tester.pump(const Duration(milliseconds: 20));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    if (ready()) {
+      await settleApp(tester);
+      return;
+    }
+  }
+  throw StateError('The expected application update did not arrive');
 }

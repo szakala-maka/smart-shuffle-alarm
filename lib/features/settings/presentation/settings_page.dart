@@ -91,8 +91,10 @@ class SettingsPage extends ConsumerWidget {
             description: 'For fewer interruptions, allow unrestricted battery use for this app.',
             onTap: () => open('openBatterySettings'),
           ),
-          const NoticeCard(
-            message: 'After restarting your phone, unlock it once. Force-stopping the app in Android settings prevents alarms until you open it again.',
+          NoticeCard(
+            message: native['directBootSupported'] == true
+                ? 'After a restart, alarms can use a fallback sound before your first unlock. Unlock once to restore imported sounds. Force-stopping the app in Android settings prevents alarms until you open it again.'
+                : 'After restarting your phone, unlock it once. Force-stopping the app in Android settings prevents alarms until you open it again.',
           ),
           if (native['supportsExactShuffleFrequencies'] == false)
             const NoticeCard(

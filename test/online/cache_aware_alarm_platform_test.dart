@@ -84,6 +84,69 @@ void main() {
   });
 
   test(
+    'native revision conflict keeps old protection and forwards precondition',
+    () async {
+      native.nativeRevision = 0;
+      native.entries = [
+        {
+          'soundUris': [first.uri],
+        },
+      ];
+      native.beforeSchedule = () async {
+        native.nativeRevision = 1;
+      };
+      final result = await platform.schedule(
+        entries: [
+          {
+            'soundUris': [second.uri],
+          },
+        ],
+        alarms: [],
+        expectedRevision: 0,
+      );
+      expect(result['scheduleConflict'], isTrue);
+      expect(native.entries.single['soundUris'], [first.uri]);
+      expect(await protected(), {first.id, second.id});
+    },
+  );
+
+  test(
+    'actual fallback marks its cached sound played; preparation alone does not',
+    () async {
+      final metadata = OnlineCacheEntry(
+        id: second.id,
+        track: track(id: 'fallback'),
+        fileKey: 'key',
+        sha256: 'digest',
+        sizeBytes: 4,
+        lastAccess: DateTime.utc(2026),
+      );
+      await database.put('online_cache', second.id, metadata.toJson());
+      await database.put('events', 'prepared', {
+        'type': 'fallback',
+        'occurrenceId': 'not-played',
+        'soundUri': second.uri,
+      });
+      await platform.acknowledge(['prepared']);
+      expect(await database.list('online_played'), isEmpty);
+      await database.put('occurrence_progress', 'played', {
+        'lastSnoozeCursor': 0,
+        'lastRingEventId': 'ring',
+      });
+      await database.put('events', 'fallback', {
+        'type': 'fallback',
+        'occurrenceId': 'played',
+        'soundUri': second.uri,
+        'snoozeCursor': 0,
+      });
+      await platform.acknowledge(['fallback']);
+      expect(await database.read('online_played', metadata.track.identity), {
+        'identity': metadata.track.identity,
+      });
+    },
+  );
+
+  test(
     'cache mutation waits while plan publication owns shared gate',
     () async {
       final gate = OnlineAudioGate.forScope(database);

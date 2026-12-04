@@ -149,6 +149,7 @@ final class NativeAlarmScheduler: NSObject, UNUserNotificationCenterDelegate {
   private var lastError: String?
   private var started = false
   private var channel: FlutterMethodChannel?
+  private var hasUnpersistedAlarmStateChange = false
   private var operation: Task<Void, Never>?
   private var observers: [NSObjectProtocol] = []
   private var assetLookup: (String) -> String = { FlutterDartProject.lookupKey(forAsset: $0) }
@@ -256,6 +257,13 @@ final class NativeAlarmScheduler: NSObject, UNUserNotificationCenterDelegate {
     var values = URLResourceValues()
     values.isExcludedFromBackup = true
     try excluded.setResourceValues(values)
+    // Signal only committed delivery/action changes, never every store write.
+    // schedule/status/events/ackEvents all persist too; notifying on those writes
+    // would feed Flutter's refresh/republication back into this channel forever.
+    if hasUnpersistedAlarmStateChange {
+      hasUnpersistedAlarmStateChange = false
+      channel?.invokeMethod("alarmStateChanged", arguments: nil)
+    }
   }
 
   private var backend: String {
@@ -616,6 +624,9 @@ final class NativeAlarmScheduler: NSObject, UNUserNotificationCenterDelegate {
     state.events.append(NativeAlarmEvent(alarmId: record.entry.alarmId,
       occurrenceId: record.occurrenceId, type: type, atMs: at, soundUri: record.soundUri,
       isSnooze: record.isSnooze, snoozeCursor: record.snoozeIndex))
+    if ["ring", "snooze", "dismiss", "missed"].contains(type) {
+      hasUnpersistedAlarmStateChange = true
+    }
   }
 
   private func observeRing(systemId: String, at: Int64, confirmedByAction: Bool = false) {
@@ -623,6 +634,7 @@ final class NativeAlarmScheduler: NSObject, UNUserNotificationCenterDelegate {
           !state.eventKeys.contains(systemId + ":snooze"),
           !state.eventKeys.contains(systemId + ":dismiss"),
           state.records[index].phase != "completed" || confirmedByAction else { return }
+    if state.records[index].phase != "active" { hasUnpersistedAlarmStateChange = true }
     state.records[index].phase = "active"
     emit("ring", record: state.records[index], at: at)
   }
@@ -658,6 +670,7 @@ final class NativeAlarmScheduler: NSObject, UNUserNotificationCenterDelegate {
       if !exists && !deliveredHere && record.entry.fireAtMs < nowMs - 2000 {
         // Missing delivery is not evidence that sound actually played. Never fabricate a ring event.
         if record.phase != "active" { emit("missed", record: record, at: nowMs) }
+        else { hasUnpersistedAlarmStateChange = true }
         state.records[index].phase = "completed"
         state.needsReplan = true
       } else if !exists && !deliveredHere && record.entry.fireAtMs > nowMs {

@@ -74,6 +74,16 @@ crash after native acceptance but before removing the outbox safely retries.
 There is no background retry timer: retries happen on initialization, refresh,
 and subsequent edits/permission flows.
 
+Before each plan, the application refreshes online sound eligibility from
+`online_cache`, `online_settings`, and `online_played`. An online sound requires
+permitted license metadata, an unplayed provider/track identity when
+`excludePlayed` is enabled, and a local file matching its durable cache key,
+byte count, download cap, and SHA-256. Missing metadata and modified files become
+unavailable before the outbox commits, including same-length PCM modifications
+that still decode. Networking opt-in does not disable intact offline cache.
+The injectable `soundAvailability` callback applies to other local sounds;
+online integrity checks remain mandatory. No provider or HTTP call is involved.
+
 Native events replay in native durable order. Each event's effects and ID commit
 in one transaction before `ackEvents`; a crash or acknowledgement failure cannot
 double-append history or advance shuffle state twice. A malformed event remains
@@ -97,6 +107,10 @@ including disabled alarms, are sent so native code can preserve active rings and
 pending snoozes while suppressing regular future rings. Resume never calls
 native dismiss or cancels an active occurrence. Deleting a sound removes its
 catalog entry without deleting a file that a native ring/snooze may still need.
+`CacheAwareAlarmPlatform` resolves retained URIs through durable cache metadata
+after catalog deletion, both for eviction protection and actual-played tracking.
+Desired protection includes definition programs, so disabled alarms with pending
+snoozes retain their other reachable cached choices even without regular entries.
 Deleted collections leave a dangling assignment that resolves to fallback;
 they do not silently substitute the global pool. Event IDs, history, occurrence
 versions, and orphaned imported files currently have no automatic retention
@@ -174,6 +188,19 @@ just_audio. Its future completes when stopped/finished and propagates decoder
 errors; `stop()`, `playerState`, and `dispose()` support preview UI lifecycle.
 Preview uses media playback and does not alter native alarm state.
 
+## Concurrent native actions
+
+Android status provides `nativeRevision`. Reconciliation reads that revision before
+fetching events, then publishes `expectedRevision` with the rebuilt plan. A native
+transition during replay/planning returns `scheduleConflict` without changing the
+native schedule. The service replays and replans up to three attempts; continuous
+conflicts keep the saved edit and durable outbox pending for a later retry.
+
+A ring records the actual successful URI/identity. A decoder fallback after playback
+starts adds the replacement sound to history without another activation. Native
+`retainedShuffleState` preserves a later manual/dismiss choice when a playback
+callback arrives afterward. Planned occurrences never count as heard audio.
+
 ## Verification
 
 Scoped commands: `dart analyze lib/features/alarms/application
@@ -192,6 +219,14 @@ fixed by closing the Windows database before deleting its temporary directory.
 `dart analyze lib/features/alarms/application lib/features/audio/data
 test/application` completed with **No issues found**. Owned Dart files were
 formatted with `dart format`.
+
+**Integration-tested** (2026-12-04): `flutter test test/application test/online
+--no-pub --concurrency=1 --reporter expanded` passed **72 tests**, including five
+new cross-feature regressions with real files/SQLite and a fake native platform:
+actual playback followed by exclude-played replanning, valid same-length PCM
+mutation, absent metadata/size mismatch, catalog deletion plus retained-snooze
+protection/played acknowledgment, and disabled definition-only program choices.
+The PCM test decodes samples in-process; it does not exercise a platform codec.
 
 Real system picker, native just_audio decoder/preview, native scheduling,
 background/killed-app ringing, and iOS delivery are **not tested** by these

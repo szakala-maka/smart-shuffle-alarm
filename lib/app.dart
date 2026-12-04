@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -57,10 +58,13 @@ class _AppState extends ConsumerState<_App> {
       scaffoldBackgroundColor: brightness == Brightness.light
           ? const Color(0xFFF8F9F5)
           : const Color(0xFF111A19),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         centerTitle: false,
         backgroundColor: Colors.transparent,
         scrolledUnderElevation: 0,
+        systemOverlayStyle: brightness == Brightness.light
+            ? SystemUiOverlayStyle.dark
+            : SystemUiOverlayStyle.light,
       ),
       cardTheme: CardThemeData(
         elevation: 0,
@@ -193,31 +197,52 @@ class _Home extends ConsumerStatefulWidget {
 }
 
 class _HomeState extends ConsumerState<_Home> with WidgetsBindingObserver {
+  static const _nativeChannel = MethodChannel('org.smartshuffle/alarm');
   int _tab = 0;
   bool _refreshing = false;
+  bool _refreshAgain = false;
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _nativeChannel.setMethodCallHandler((call) async {
+      if (call.method != 'alarmStateChanged') throw MissingPluginException();
+      if (mounted) unawaited(_refresh());
+      // This is an invalidation hint, not an RPC waiting for database/OS work.
+      return null;
+    });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _nativeChannel.setMethodCallHandler(null);
+    _refreshAgain = false;
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && !_refreshing) {
+    if (state == AppLifecycleState.resumed) {
       unawaited(_refresh());
     }
   }
 
   Future<void> _refresh() async {
+    if (!mounted) return;
+    _refreshAgain = true;
+    if (_refreshing) return;
     _refreshing = true;
-    await performAction(context, ref.read(alarmServiceProvider).refresh);
-    _refreshing = false;
+    // Collapse a burst into one follow-up, retaining a signal that arrives
+    // after an in-flight refresh has already read the old native state.
+    try {
+      do {
+        _refreshAgain = false;
+        await performAction(context, ref.read(alarmServiceProvider).refresh);
+      } while (mounted && _refreshAgain);
+    } finally {
+      _refreshing = false;
+    }
   }
 
   @override
@@ -253,20 +278,26 @@ class _HomeState extends ConsumerState<_Home> with WidgetsBindingObserver {
       ),
       body: SafeArea(
         bottom: false,
-        child: switch (_tab) {
-          0 => AlarmsPage(
-            snapshot: widget.snapshot,
-            openSettings: () => setState(() => _tab = 3),
-          ),
-          1 => SoundsPage(
-            snapshot: widget.snapshot,
-            openOnlineAudio: widget.hasOnlineAudio
-                ? () => Navigator.pushNamed(context, AppRoutes.onlineAudio)
-                : null,
-          ),
-          2 => HistoryPage(snapshot: widget.snapshot),
-          _ => SettingsPage(snapshot: widget.snapshot),
-        },
+        // Keep scroll targets clear of the floating action button. Padding the
+        // list's contents alone still lets ensureVisible/user scrolling place a
+        // switch directly underneath the button on short screens.
+        child: Padding(
+          padding: EdgeInsets.only(bottom: _tab == 0 ? 80 : 0),
+          child: switch (_tab) {
+            0 => AlarmsPage(
+              snapshot: widget.snapshot,
+              openSettings: () => setState(() => _tab = 3),
+            ),
+            1 => SoundsPage(
+              snapshot: widget.snapshot,
+              openOnlineAudio: widget.hasOnlineAudio
+                  ? () => Navigator.pushNamed(context, AppRoutes.onlineAudio)
+                  : null,
+            ),
+            2 => HistoryPage(snapshot: widget.snapshot),
+            _ => SettingsPage(snapshot: widget.snapshot),
+          },
+        ),
       ),
       floatingActionButton: _tab == 0
           ? FloatingActionButton.extended(

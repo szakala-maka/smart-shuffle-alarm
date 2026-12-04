@@ -61,6 +61,11 @@ protection only after native replacement/acknowledgment confirms those files
 are no longer needed. Online sounds require the same final bundled fallback as
 all other sounds. `CacheAwareAlarmPlatform` now protects desired and still-pending
 or active files before publishing schedules, retaining protection on failure.
+Desired references include both regular entries and alarm definition programs,
+including disabled alarms whose pending snoozes may consume another cached
+choice. URI references are also matched to durable `online_cache.fileKey`
+basenames, so deleting a library `Sound` cannot release native snooze/active
+protection or prevent its later playback from being marked played.
 Actual cached playback is marked after the application's event transaction,
 before native acknowledgment. A shared `OnlineAudioGate` serializes cache
 mutations with native schedule publication against the same database object.
@@ -123,6 +128,12 @@ and publishes metadata. Failed validation and ordinary commit/metadata failures
 clean staged/new files. Paths use generated SHA-256 names, never remote names.
 Only files staged by the file adapter can be committed/discarded. Read sizes
 are bounded too, and offline resolution hashes the file again before planning.
+`AlarmService` repeats offline eligibility and size/SHA-256 verification before
+every new plan, including refreshes and publication-conflict replans. Previously
+registered library entries do not bypass metadata checks. Played identities are
+excluded according to the current policy before the planner sees available
+sounds; disabling networking still allows intact offline files. Invalid files
+remain retained when protected, but are ineligible for new plans.
 
 The shared domain `CachePolicy` supplies LRU eviction and played priority.
 Persisted scheduled IDs and pins override eviction and explicit removal. A new
@@ -179,11 +190,26 @@ Executed 2026-12-04 on the Windows workstation:
 completed successfully, returning one compatible, licensed result on 2026-12-04.
 No live audio file was downloaded by that smoke check.
 
-Parent additions (cache-aware platform, shared gate, orphan sweep and UI) pass
-static analysis; their new tests await CI after local disk exhaustion interrupted
-the cache-aware test run. This interruption is not a test pass.
+**Unit/integration-tested:** the parent cache-aware platform, gate, orphan sweep,
+publication-conflict protection and actual-fallback tracking pass as part of the
+combined120-backend-test run on2026-12-04. The earlier disk interruption remains a
+failed attempt; the later executed run supersedes it.
 
-Production just_audio codec preparation, live Commons downloads, OS secure
+**Integration-tested:** the later scoped `flutter test test/application test/online
+--no-pub --concurrency=1 --reporter expanded` run passed **72 tests** on2026-12-04.
+Five new application/cache integration cases verify played-policy replanning,
+same-length valid PCM mutation, absent metadata/size mismatch, retained snooze
+protection and played acknowledgment after catalog deletion, and program-only
+cached choices on disabled definitions. Tests use real files/SQLite and fake
+native scheduling; PCM samples are decoded in-process, without platform audio.
+
+**Integration-tested (live transport and desktop decoder):**
+`dart run tool/commons_smoke.dart --download <directory> beep` downloaded2176890
+bytes of permitted CC BY4.0 audio with attribution and SHA256 metadata. Full
+FFmpeg decode succeeded. This verifies live retrieval and desktop decoding,
+separately from the injected cache tests and mobile just_audio playback.
+
+Production just_audio codec preparation, OS secure
 storage, Android/iOS builds and
 physical-device alarm behavior are **not tested** by this backend's injected
 tests. Tests never use live networking or platform audio plugins.

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -10,6 +11,7 @@ import 'package:timezone/timezone.dart' as tz;
 import '../../../core/platform/alarm_platform.dart';
 import '../../audio/domain/shuffle_engine.dart';
 import '../../audio/domain/sound.dart';
+import '../../online/domain/online_audio.dart';
 import '../domain/alarm.dart';
 import '../domain/alarm_planner.dart';
 import 'alarm_repository.dart';
@@ -50,10 +52,14 @@ class AlarmService {
   String? _lastError;
   bool _initialized = false;
   bool _disposed = false;
-  bool _eventsChanged = false;
+  int? _replayRevision;
 
   AlarmSnapshot? get snapshot => _snapshot;
   Stream<AlarmSnapshot> get snapshots => _changes.stream;
+
+  /// Wait for operations already queued by UI/lifecycle callbacks, without
+  /// starting another reconciliation or changing alarm state.
+  Future<void> waitForIdle() => _tail;
 
   Future<T> _serialize<T>(Future<T> Function() action) {
     if (_disposed) return Future<T>.error(StateError('AlarmService disposed'));
@@ -110,8 +116,8 @@ class AlarmService {
     await _detectZone();
     final replayed = await _replayEvents();
     if (replayed) {
-      // New events supersede stale outbox state, such as a consumed one-shot.
-      if (!_eventsChanged) await _flushOutbox();
+      // Rebuild the durable desired plan from committed data and current native
+      // state. Publishing an old outbox first could overwrite a newer action.
       await repository.transaction(() async {
         await _refreshAvailability();
         await _buildOutbox();
@@ -231,15 +237,89 @@ class AlarmService {
   });
 
   Future<void> _refreshAvailability() async {
-    for (final sound in await repository.sounds()) {
-      final available =
-          sound.source == SoundSource.bundled || await soundAvailability(sound);
+    final db = repository.database;
+    final sounds = await repository.sounds();
+    final metadata = <String, OnlineCacheEntry>{};
+    var settings = OnlineSettings();
+    final played = <String>{};
+    if (sounds.any((sound) => sound.source == SoundSource.onlineCache)) {
+      for (final json in await db.list('online_cache')) {
+        final entry = OnlineCacheEntry.fromJson(json);
+        metadata[entry.id] = entry;
+      }
+      final settingsJson = await db.read('online_settings', 'global');
+      if (settingsJson != null) {
+        settings = OnlineSettings.fromJson(settingsJson);
+      }
+      if (settings.policy.excludePlayed) {
+        played.addAll(
+          (await db.list('online_played'))
+              .map((json) => json['identity'] as String),
+        );
+      }
+    }
+    for (final sound in sounds) {
+      final available = sound.source == SoundSource.onlineCache
+          ? await _onlineAvailable(sound, metadata[sound.id], settings, played)
+          : sound.source == SoundSource.bundled ||
+                await soundAvailability(sound);
       if (available != sound.available) {
         await repository.database.put('sounds', sound.id, {
           ...sound.toJson(),
           'available': available,
         });
       }
+    }
+  }
+
+  Future<bool> _onlineAvailable(
+    Sound sound,
+    OnlineCacheEntry? entry,
+    OnlineSettings settings,
+    Set<String> played,
+  ) async {
+    // Online cache files are shared with the foreground resolver, so planning
+    // must re-check the durable metadata and played policy before handing a URI
+    // to the domain planner. This also catches external same-size mutations.
+    try {
+      if (entry == null ||
+          !entry.track.license.permitted ||
+          played.contains(entry.track.identity)) {
+        return false;
+      }
+      if (entry.sizeBytes < 1 || entry.sizeBytes > settings.maxDownloadBytes) {
+        return false;
+      }
+      if (entry.track.expectedSha256 != null &&
+          entry.track.expectedSha256!.toLowerCase() != entry.sha256) {
+        return false;
+      }
+      final uri = Uri.tryParse(sound.uri);
+      if (uri == null ||
+          uri.scheme != 'file' ||
+          uri.pathSegments.isEmpty ||
+          uri.pathSegments.last != entry.fileKey) {
+        return false;
+      }
+      final file = File.fromUri(uri);
+      if (!await file.exists() || await file.length() != entry.sizeBytes) {
+        return false;
+      }
+      var readBytes = 0;
+      final digest = await crypto.sha256
+          .bind(
+            file.openRead().map((chunk) {
+              readBytes += chunk.length;
+              if (readBytes > entry.sizeBytes) {
+                throw const OnlineAudioException('size_mismatch');
+              }
+              return chunk;
+            }),
+          )
+          .single;
+      return readBytes == entry.sizeBytes && digest.toString() == entry.sha256;
+    } on Exception {
+      return false;
     }
   }
 
@@ -322,44 +402,64 @@ class AlarmService {
     await db.put('outbox', 'schedule', {
       'entries': entries,
       'alarms': definitions,
+      if (_replayRevision != null) 'expectedRevision': _replayRevision,
     });
   }
 
   Future<void> _flushOutbox() async {
     final db = repository.database;
-    final pending = await db.read('outbox', 'schedule');
-    if (pending == null) return;
-    try {
-      final status = await platform.schedule(
-        entries: _maps(pending['entries']),
-        alarms: _maps(pending['alarms']),
-      );
-      _nativeStatus = status;
-      // A transport success with denied exact permissions remains retryable.
-      if (status['scheduled'] == false ||
-          status['success'] == false ||
-          status['exactAlarmPermission'] == false ||
-          status['canScheduleExactAlarms'] == false ||
-          status['exactAlarms'] == false ||
-          status['authorized'] == false ||
-          (status['schedulingErrors'] is List &&
-              (status['schedulingErrors'] as List).isNotEmpty)) {
-        _lastError = 'Native scheduling needs permission or reported failure';
+    for (var attempt = 0; attempt < 3; attempt++) {
+      final pending = await db.read('outbox', 'schedule');
+      if (pending == null) return;
+      try {
+        final status = await platform.schedule(
+          entries: _maps(pending['entries']),
+          alarms: _maps(pending['alarms']),
+          expectedRevision: pending['expectedRevision'] as int?,
+        );
+        _nativeStatus = status;
+        if (status['scheduleConflict'] == true) {
+          // A native reservation/action overtook replay. Keep the saved edit but
+          // rebuild its plan from newly confirmed state before publishing again.
+          if (!await _replayEvents()) return;
+          await repository.transaction(() async {
+            await _refreshAvailability();
+            await _buildOutbox();
+          });
+          continue;
+        }
+        // A transport success with denied exact permissions remains retryable.
+        if (status['scheduled'] == false ||
+            status['success'] == false ||
+            status['exactAlarmPermission'] == false ||
+            status['canScheduleExactAlarms'] == false ||
+            status['exactAlarms'] == false ||
+            status['authorized'] == false ||
+            (status['schedulingErrors'] is List &&
+                (status['schedulingErrors'] as List).isNotEmpty)) {
+          _lastError = 'Native scheduling needs permission or reported failure';
+          return;
+        }
+        await db.transaction(() async {
+          await db.put('deployed', 'schedule', pending);
+          await db.remove('outbox', 'schedule');
+        });
+        return;
+      } catch (error) {
+        _lastError = 'Scheduling pending retry: $error';
         return;
       }
-      await db.transaction(() async {
-        await db.put('deployed', 'schedule', pending);
-        await db.remove('outbox', 'schedule');
-      });
-    } catch (error) {
-      _lastError = 'Scheduling pending retry: $error';
     }
+    _lastError = 'An alarm changed during scheduling; saved changes need retry';
   }
 
   Future<bool> _replayEvents() async {
-    _eventsChanged = false;
     List<Map<String, dynamic>> events;
     try {
+      // The revision must precede the event read. A concurrent native change
+      // then either appears in this batch or rejects our stale publication.
+      final status = await platform.status();
+      _replayRevision = status['nativeRevision'] as int?;
       events = await platform.events();
     } catch (error) {
       _lastError = 'Native event replay unavailable: $error';
@@ -379,7 +479,6 @@ class AlarmService {
           if (await repository.database.read('events', id) == null) {
             await _applyEvent(event);
             await repository.database.put('events', id, event);
-            _eventsChanged = true;
           }
         });
         ids.add(id);
@@ -429,6 +528,11 @@ class AlarmService {
         : ShuffleState.fromJson(
             Map<String, dynamic>.from(event['shuffleState'] as Map),
           );
+    final retainedState = event['retainedShuffleState'] == null
+        ? null
+        : ShuffleState.fromJson(
+            Map<String, dynamic>.from(event['retainedShuffleState'] as Map),
+          );
     if ((type == 'ring' || type == 'missed') &&
         alarm?.recurrence.oneShotDate != null &&
         alarm!.enabled) {
@@ -455,7 +559,7 @@ class AlarmService {
         }
       }
       version ??= versions.lastOrNull;
-      ShuffleState? state = nativeState;
+      ShuffleState? state = retainedState ?? nativeState;
       if (state == null && version != null) {
         final snoozes = _maps(version['snoozeStates']);
         state = ShuffleState.fromJson(
@@ -486,8 +590,9 @@ class AlarmService {
       // Actual fallback identity also replaces the planned retained choice.
       state = ShuffleState.fromJson({
         ...state.toJson(),
-        'currentSoundId': soundId,
-        'bag': state.bag.where((id) => id != soundId).toList(),
+        if (retainedState == null) 'currentSoundId': soundId,
+        if (retainedState == null)
+          'bag': state.bag.where((id) => id != soundId).toList(),
         'activations': max(
           state.activations,
           old.activations + (nativeState == null ? 1 : 0),
@@ -504,7 +609,67 @@ class AlarmService {
       await db.put('history', alarmId, history.toJson());
       await db.put('occurrence_progress', occurrenceId, {
         'rings': previousRings + 1,
+        'lastRingEventId': event['id'],
+        'lastSnoozeCursor': cursor,
+        'lastSoundId': soundId,
+        'lastPlaybackAtMs': at.millisecondsSinceEpoch,
       });
+    } else if (type == 'fallback') {
+      final progress = await db.read('occurrence_progress', occurrenceId);
+      // iOS also reports fallback at preparation time. Only an observed ring
+      // for this activation establishes that a subsequent fallback was heard.
+      if (progress?['lastRingEventId'] == null ||
+          progress?['lastSnoozeCursor'] != (event['snoozeCursor'] ?? 0) ||
+          at.millisecondsSinceEpoch <
+              (progress?['lastPlaybackAtMs'] as int? ?? 0)) {
+        return;
+      }
+      final uri = event['soundUri'] as String?;
+      final played = [
+        ...await repository.sounds(),
+        bundledFallback,
+      ].where((sound) => sound.uri == uri).firstOrNull;
+      final soundId =
+          played?.id ??
+          event['actualSoundId'] as String? ??
+          nativeState?.currentSoundId ??
+          'native-unresolved';
+      final old = await repository.shuffleState(alarmId);
+      if (retainedState != null) {
+        await db.put(
+          'shuffle',
+          alarmId,
+          ShuffleState.fromJson({
+            ...retainedState.toJson(),
+            'activations': max(old.activations, retainedState.activations),
+          }).toJson(),
+        );
+      } else if (old.currentSoundId == progress!['lastSoundId']) {
+        await db.put(
+          'shuffle',
+          alarmId,
+          ShuffleState.fromJson({
+            ...old.toJson(),
+            'currentSoundId': soundId,
+            'bag': old.bag.where((id) => id != soundId).toList(),
+          }).toJson(),
+        );
+      }
+      if (soundId != progress!['lastSoundId']) {
+        final history = (await repository.history(alarmId)).record(
+          PlaybackRecord(
+            eventId: event['id'] as String,
+            soundId: soundId,
+            at: at,
+          ),
+        );
+        await db.put('history', alarmId, history.toJson());
+        await db.put('occurrence_progress', occurrenceId, {
+          ...progress,
+          'lastSoundId': soundId,
+          'lastPlaybackAtMs': at.millisecondsSinceEpoch,
+        });
+      }
     } else if (type == 'dismiss' || type == 'manual') {
       if (nativeState != null) {
         await db.put('shuffle', alarmId, nativeState.toJson());
@@ -517,8 +682,8 @@ class AlarmService {
         await db.put('shuffle', alarmId, selection.state.toJson());
       }
     }
-    // Snooze is an action, not playback. Fallback is diagnostic alongside the
-    // ring event's actual sound URI. Neither duplicates confirmed history.
+    // Snooze is an action, not playback. A repeated same-sound fallback does
+    // not duplicate history; a decoder switch after starting is actual audio.
   }
 
   Future<ShuffleSelection> _selectForAction(

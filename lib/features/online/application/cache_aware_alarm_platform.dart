@@ -18,6 +18,9 @@ class CacheAwareAlarmPlatform implements AlarmPlatform {
       if (value is String) {
         strings.add(value);
       } else if (value is Map) {
+        for (final key in value.keys) {
+          visit(key);
+        }
         for (final item in value.values) {
           visit(item);
         }
@@ -29,13 +32,32 @@ class CacheAwareAlarmPlatform implements AlarmPlatform {
     }
 
     visit(payload);
-    return (await database.list('sounds'))
+    return _idsForUris(strings);
+  }
+
+  /// Cache keys are durable content-addressed basenames. A catalog entry can
+  /// disappear while native playback still holds its URI; metadata remains the
+  /// authority for protection and played identity in that case.
+  Future<Set<String>> _idsForUris(Set<String> uris) async {
+    final ids = (await database.list('sounds'))
         .map(Sound.fromJson)
         .where(
-          (s) => s.source == SoundSource.onlineCache && strings.contains(s.uri),
+          (s) => s.source == SoundSource.onlineCache && uris.contains(s.uri),
         )
         .map((s) => s.id)
         .toSet();
+    final keys = <String>{};
+    for (final value in uris) {
+      final uri = Uri.tryParse(value);
+      if (uri != null && uri.scheme == 'file' && uri.pathSegments.isNotEmpty) {
+        keys.add(uri.pathSegments.last);
+      }
+    }
+    for (final json in await database.list('online_cache')) {
+      final entry = OnlineCacheEntry.fromJson(json);
+      if (keys.contains(entry.fileKey)) ids.add(entry.id);
+    }
+    return ids;
   }
 
   Future<Set<String>> _protected() async =>
@@ -54,8 +76,9 @@ class CacheAwareAlarmPlatform implements AlarmPlatform {
   Future<Json> schedule({
     required List<Json> entries,
     required List<Json> alarms,
+    int? expectedRevision,
   }) => OnlineAudioGate.forScope(database).run(() async {
-    final desired = await _idsReferenced(entries);
+    final desired = await _idsReferenced([entries, alarms]);
     // Status failures must not erase the last durable protection set.
     final existing = await _protected();
     final before = await inner.status();
@@ -65,8 +88,13 @@ class CacheAwareAlarmPlatform implements AlarmPlatform {
       before['activeEntries'],
     ]);
     await _protect({...existing, ...desired, ...oldReferences});
-    final result = await inner.schedule(entries: entries, alarms: alarms);
+    final result = await inner.schedule(
+      entries: entries,
+      alarms: alarms,
+      expectedRevision: expectedRevision,
+    );
     final failed =
+        result['scheduleConflict'] == true ||
         result['scheduled'] == false ||
         result['success'] == false ||
         result['authorized'] == false ||
@@ -88,22 +116,28 @@ class CacheAwareAlarmPlatform implements AlarmPlatform {
 
   @override
   Future<void> acknowledge(List<String> ids) async {
-    final sounds = (await database.list('sounds')).map(Sound.fromJson).toList();
     for (final id in ids) {
       final event = await database.read('events', id);
-      if (event?['type'] != 'ring') continue;
-      final sound = sounds
-          .where(
-            (s) =>
-                s.source == SoundSource.onlineCache &&
-                s.uri == event!['soundUri'],
-          )
-          .firstOrNull;
-      if (sound == null) continue;
-      final metadata = await database.read('online_cache', sound.id);
-      if (metadata == null) continue;
-      final identity = OnlineCacheEntry.fromJson(metadata).track.identity;
-      await database.put('online_played', identity, {'identity': identity});
+      if (event?['type'] != 'ring' && event?['type'] != 'fallback') continue;
+      // iOS can report fallback during preparation. It proves playback only
+      // after a matching ring was committed by the application.
+      if (event?['type'] == 'fallback') {
+        final progress = await database.read(
+          'occurrence_progress',
+          event!['occurrenceId'] as String,
+        );
+        if (progress?['lastSnoozeCursor'] != (event['snoozeCursor'] ?? 0)) {
+          continue;
+        }
+      }
+      final uri = event!['soundUri'] as String?;
+      if (uri == null) continue;
+      for (final cacheId in await _idsForUris({uri})) {
+        final metadata = await database.read('online_cache', cacheId);
+        if (metadata == null) continue;
+        final identity = OnlineCacheEntry.fromJson(metadata).track.identity;
+        await database.put('online_played', identity, {'identity': identity});
+      }
     }
     await inner.acknowledge(ids);
   }

@@ -32,6 +32,8 @@ jobs:
       - run: flutter analyze --fatal-infos
       - run: flutter test --timeout 60s --concurrency=2
       - run: flutter build ios --simulator --debug --no-codesign
+      - name: Run native persistence and planning tests on iOS 26+
+        run: python3 tool/ios_native_tests.py
       - run: python3 tool/package_artifacts.py ios
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -39,3 +41,9 @@ jobs:
           path: build/release-assets/*
           if-no-files-found: error
           retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ios-native-test-report-${{ github.sha }}
+          path: build/qa/ios-native-tests.xcresult
+          retention-days: 7

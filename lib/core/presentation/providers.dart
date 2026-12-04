@@ -50,7 +50,7 @@ final alarmSnapshotProvider = StreamProvider<AlarmSnapshot>((ref) {
     unawaited(controller.close());
   });
   return controller.stream;
-});
+}, dependencies: [alarmServiceProvider]);
 
 final soundImporterProvider = Provider<SoundImporter>((ref) => SoundImporter());
 
