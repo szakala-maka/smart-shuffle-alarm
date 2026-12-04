@@ -69,10 +69,10 @@ class NativePlanStorageTest {
         unlocked = true
         val migrated = store.read()
         assertEquals(23L, migrated.getLong("nativeRevision"))
-        assertTrue(expected.similar(migrated))
+        assertEquals(codecValue(expected.copyJson()), codecValue(migrated))
         assertArrayEquals(bytes, device.readBytes())
         assertFalse(legacy.exists())
-        assertTrue(expected.similar(store.read()))
+        assertEquals(codecValue(expected.copyJson()), codecValue(store.read()))
     }
 
     @Test fun sourceAndAllAtomicCompanionsSurviveUntilExactReadBack() {

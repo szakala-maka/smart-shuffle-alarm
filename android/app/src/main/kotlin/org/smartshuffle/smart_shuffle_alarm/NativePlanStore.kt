@@ -16,9 +16,9 @@ internal class NativePlanStore(context: Context) {
         readDevice = { readOrNull(file) },
         writeDevice = { bytes -> writeAtomic(file, bytes) },
         userUnlocked = { app.getSystemService(UserManager::class.java).isUserUnlocked },
-        // Do not resolve/access CE filesDir until after isUserUnlocked. A receiver context may
-        // itself be DP; explicitly obtain CE for migration instead of trusting its defaults.
-        legacyFile = { File(app.createCredentialProtectedStorageContext().filesDir, FILE_NAME) }
+        // Resolve CE only after isUserUnlocked. The application keeps its default CE dataDir
+        // (defaultToDeviceProtectedStorage is false); a receiver's DP Context does not change it.
+        legacyFile = { File(File(app.applicationInfo.dataDir, "files"), FILE_NAME) }
     )
 
     fun read(): JSONObject = storage.read()
