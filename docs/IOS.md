@@ -9,6 +9,13 @@ inspected. This is simulator compilation and native model/persistence testing.
 Actual notification/AlarmKit delivery, permission UI, silent/Focus behavior and
 physical-device ringing remain not tested. No Clock-app parity is claimed.
 
+Current a5b3865 run47389803859 also passes144 host tests and unsigned simulator
+compilation. Its native-test step was cancelled by the30-minute whole-job
+deadline, confirmed by GitHub's check annotation. The job budget is now a finite
+45minutes to cover cold Flutter/SPM compilation and simulator-native testing;
+tests, assertions and per-test timeouts are preserved. A new complete native
+result and artifact are required before merge. The cancelled step is not a pass.
+
 ## Apple-source assessment and decision
 
 Use real **AlarmKit on iOS/iPadOS 26+**, compiled with an SDK that contains AlarmKit. Use **UserNotifications on iOS 15–25**, or when an older SDK cannot import AlarmKit. Both backends schedule actual OS alerts; neither uses a background Dart timer, network access at delivery, Critical Alerts, or a background-audio workaround.

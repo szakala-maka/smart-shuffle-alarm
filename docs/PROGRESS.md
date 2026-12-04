@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-04 - All Android acceptance passes; iOS job deadline corrected
+
+- **Unit/integration-tested a5b3865:** quality47389803895 passes144 Dart and27 Python tests, zero skips, clean formatting/analysis. Android47389803732 passes host/native tests and all builds; downloaded archives verify min26/target37/compile37/version0.1.0+1, all3 ABIs/source WAVs, signed debug APK and unsigned release APK/AAB.
+- **Emulator-tested a5b3865:** device47389805420 reports API26=26/26, API36=42/42, API37=50/50. Inspected reports confirm all checks true, zero pending/cleanup errors, reboot on all3, genuine locked-user fallback/post-unlock CE playback/PIN cleanup on36/37. API37 includes all8 positive routed/unmuted/default-policy audio observations. These are emulator results, not physical audibility.
+- **macOS build-tested, native tests incomplete:** iOS47389803859/job145240574614 passes analysis,144 host tests and unsigned simulator build. Native tests are cancelled by the explicit30-minute job deadline; GitHub annotation confirms this exact reason. The job-level limit is now finite45minutes, preserving every test/assertion and the existing per-test limits. A fresh complete gate remains required. Issue41.
+- Final source audit corrects contributor SDK guidance to37.0 and explicitly licenses fallback.wav/generated DP tone as original CC0 audio. All4 WAV headers verified4s/mono PCM16/22050Hz. Optional iOS importSound channel is unused by production picker imports; no stubbed core alarm path found. The optional final verifier-review delegate failed before returning and supplied no review result; no independent approval is claimed.
+- No tag/release/merge yet. Next: all6 final-head gates, squash merge preserving branch, green main, test-gated authorized v0.1.0 prerelease, actual download/checksum/platform audit. Physical devices and actual Apple delivery/Silent/Focus remain not tested.
+
 ## 2026-12-04 - Locked routing proven; correlate teardown diagnostics
 
 - **Emulator-tested API37,07155f1:** locked fallback becomes routed/unmuted on observation3; user remains locked. Custom CE playback then occurs after unlock with a routed/unmuted player. Cleanup clears the PIN and leaves zero pending alarms. The overall gate still fails on a historical mute diagnostic.
@@ -135,12 +143,12 @@
 | --- | --- | --- | --- | --- |
 | INFRA | — | Root: packages, lockfile, CI, repository, docs/PROGRESS.md | Public repo verified; main CI green | Bootstrap passed; six protected PR checks configured |
 | DOMAIN | — | Domain agent: lib/features/alarms/domain, lib/features/audio/domain, test/domain, docs/SHUFFLE.md | Seeded tests cover shuffle, recurrence/DST, planner and inheritance | Complete: 51 unit tests |
-| ANDROID | — | Android agent: android/, docs/ANDROID.md | Native persisted exact alarms, foreground playback, actions, reboot/time reconciliation; APK/emulator checks by root | 55 JVM tests and API26/36 runtime pass; API37 audio acceptance under investigation |
-| IOS | — | iOS agent: ios/, docs/IOS.md | Apple source assessment; real local scheduling and honest limitations; unsigned build in macOS CI | macOS unsigned build and 5 RunnerTests passed at41c801b; final-source CI pending |
+| ANDROID | — | Android agent: android/, docs/ANDROID.md | Native persisted exact alarms, foreground playback, actions, reboot/time reconciliation; APK/emulator checks by root | 55 JVM tests and API26/36/37 full runtime acceptance pass at a5b3865 |
+| IOS | — | iOS agent: ios/, docs/IOS.md | Apple source assessment; real local scheduling and honest limitations; unsigned build in macOS CI | Prior native5 pass; current unsigned compile/host144 pass, native cancelled at job deadline; finite45-minute rerun required |
 | DATA | DOMAIN | Application agent: alarms/application, audio/data; root: Drift schema/platform bridge | Persistence and scheduling reconciliation integration tests | Integrated in passing 144-test host suite, including replay/revision/cache regressions |
 | ONLINE | DOMAIN | Online agent/root: features/online, test/online, docs/ONLINE_AUDIO.md | Provider licensing and verified offline cache tests | 43 online tests and real API36 licensed download/offline ring pass |
 | UI | INFRA, DATA | UI agent: presentation, main/app, widget tests | Alarm CRUD, theme/settings, active alarm, collections/import/history | 16 host widget flows and API26/36 native/import CRUD integration pass; screenshots inspected |
-| QA | DOMAIN, ANDROID, IOS, DATA, UI | Root | Analyze/tests/build, emulator lifecycle tests; record device gaps | Final API37 and final-source platform gates in progress; physical devices unavailable |
+| QA | DOMAIN, ANDROID, IOS, DATA, UI | Root | Analyze/tests/build, emulator lifecycle tests; record device gaps | All Android runtime evidence inspected; final-head6 gates/iOS completion pending, physical devices unavailable |
 | RELEASE | QA | Root | Passing tagged prerelease CI and verified artifacts | Pending |
 
 ## Platform contract v1

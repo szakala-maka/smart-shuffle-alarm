@@ -5,7 +5,7 @@
 The dependency graph and phase evidence are canonical in `docs/PROGRESS.md`.
 Implementation streams have handed off. Remaining acceptance work:
 
-1. Inspect corrected7d2cc66 API37 lifecycle/Direct Boot/audio evidence and remaining iOS/API26/API36 checks on PR16. Quality144 plus Python9 and Android builds already pass. Final helper/evidence commit must retain and pass all six required checks. Fix actual failures; resource-interrupted tests are not passes.
+1. Publish final iOS job-budget/documentation corrections after a5b3865 passes quality144/Python27, Android and API26/36/37 acceptance (26/42/50). iOS host144/unsigned compile pass but native tests hit30-minute job limit; new finite45-minute budget must finish. Final head must pass all6 checks; fix actual failures without claiming cancelled tests pass.
 2. Verify final-source platform reports and artifact claims. Screenshots are already included in README; the target37 app's three screens also pass fresh semantic/visual checks on shared5554. Preserve5556 and shared workloads; reboot/PIN tests run only on disposable CI devices.
 3. Squash only after required checks pass; keep main green. Finish signing documentation and tag/verify the authorized v0.1.0 prerelease/artifacts. Real IPA requires signing credentials; physical-device behavior stays explicitly not tested until hardware is available.
 4. Revisit documented finite-horizon, iOS delivery-history/OS limits and storage retention based on device evidence, without promising unavailable OS behavior.
