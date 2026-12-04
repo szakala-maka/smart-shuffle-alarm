@@ -6,12 +6,12 @@
 - Flutter3.50.1 / Dart3.14 / JDK17 / SDK36. Source and active compiler caches stay on SSD. SDK/AVDs now use HDD through preserved C: junctions; primary emulator5554 booted,5556 remains owned elsewhere.
 - **Unit/integration-tested:** exact-source quality CI47338376119 passed141 tests with zero skips, including online/cache and iOS-signal fixes. Local memory-contended full run failed; scoped backend72/presentation16 passed. See RESEARCH_LOG for commands.
 - **Emulator-tested API36:** the pre-Direct-Boot worktree APK built and passed real Dart-program delivery after process death, native foreground playback, snooze, disabled-one-shot snooze retention, dismiss and missing-file fallback. No physical-device claim.
-- **Unit-tested:** native JVM55 tests passed after public-API compile fixes, covering selection, timeline, revision guards, storage migration and locked audio policy. Latest APK/device checks remain pending.
+- **Unit-tested:** native JVM55 tests passed after public-API compile fixes, covering selection, timeline, revision guards, storage migration and locked audio policy. Latest x64 debug APK build succeeded; expanded local device acceptance is incomplete due recurring system ANR dialogs.
 - Native publication uses optimistic `nativeRevision`/`expectedRevision`; conflicts replay/replan with bounded retry. Late fallback records actual audio without another activation, and retained native state protects newer choices. Regression evidence is in RESEARCH_LOG.
 - Android direct-boot source compiles and its migration/policy tests pass; runtime before first unlock is not yet verified. iOS26+ AlarmKit and15-25 notification source exists; Swift/macOS compilation and physical-device delivery remain unverified.
 - All six shuffle modes/frequencies and finite programs are implemented. Native capability supportsExactShuffleFrequencies is false; exhausted programs hold a local chain. Native events and confirmed history remain separate from projected plans.
 - **Integration-tested:** live Commons search and bounded licensed download, saved attribution/checksum and complete desktop FFmpeg decoding. Mobile online codec/cache playback remains a separate verification gap.
-- PR16 feature head2684721 contains the user-approved author-only rewrite; local native compile fixfb65a88 awaits push. Source-equivalent quality CI passed; refreshed platform gates remain required. Main protection requires quality, Android, iOS and API26/36 device checks. No signing credentials stored; unsigned output is explicit.
+- PR16 feature headee137b8 contains the user-approved author-only rewrite and native compile fixfb65a88. Source-equivalent quality CI passed; refreshed platform gates remain required. Main protection requires quality, Android, iOS and API26/36 device checks. No signing credentials stored; unsigned output is explicit.
 
 Last updated: 2026-12-04
 

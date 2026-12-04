@@ -87,9 +87,11 @@ def status():
 def start_ready():
     """Wait for real Flutter semantics; am start completion alone includes splash."""
     result = shell("am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
-    if "Error:" in result or "Status: ok" not in result:
+    # ActivityManager can time out waiting for the first debug Flutter frame
+    # while the launched process continues starting. Observe that same launch.
+    if "Error:" in result or not any(value in result for value in ("Status: ok", "Status: timeout")):
         raise RuntimeError(f"Activity launch failed: {result}")
-    deadline = time.monotonic() + 60
+    deadline = time.monotonic() + 120
     last_error = None
     while time.monotonic() < deadline:
         try:

@@ -1,5 +1,11 @@
 # Research Log
 
+## 2026-12-04 - Latest APK builds; shared-emulator UI obstructed
+
+- **Build verified:** `flutter build apk --debug --target-platform android-x64 --no-pub` succeeded in112.9s after public-API fixes. Task artifact APK SHA2568D3EAC258DA5FB966AD7D03733CF73EC61F6E04185744E629FBB5B1FCBC2C8F3.
+- Expanded non-reboot local acceptance on5554 failed before native delivery checks. Initial am start -W returned Status:timeout while the same process was foreground/healthy; changed readiness to observe that launch's semantic labels for120s. Second executed run found recurring Quickstep and System UI ANR dialogs over the rendered app and timed out. Captured screenshot/UI XML/dumps; chose Wait rather than killing system processes. This is environmental obstruction evidence, not a passing acceptance result and not proof of an app crash. Use disposable CI for remaining delivery/reboot/locked-boot scenarios.
+- Branding cleanup authored under neutral contributor identity and native public-API fixes pushed through feature headee137b8. All branch author/committer identities verified: original user plus neutral contributors only. Exact word scans found no requested tool branding in current repository prose. Internal managed checkpoint refs were not rewritten.
+
 ## 2026-12-04 - Exact-source CI141 and native55 confirmed
 
 - Downloaded quality artifact for run47338376119. Machine report has141 nonhidden successful testDone events, zero skipped and done.success=true. Source85f0535; author-only replacement2684721 has identical tree. Local full run under heavy memory contention failed after129 passes at45-second widget timeout; subsequent guard conflicts cascaded. Do not label that local run passed or weaken assertions based on resource contention.
