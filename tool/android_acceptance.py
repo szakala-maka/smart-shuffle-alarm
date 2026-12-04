@@ -82,15 +82,25 @@ def check_audio_policy(phase):
     match = re.search(rf"^package:{re.escape(PACKAGE)} uid:(\d+)\s*$", packages, re.M)
     if not match:
         raise RuntimeError(f"Cannot identify alarm playback UID: {packages}")
+    native = state()
+    active = [entry for entry in native.get("active", []) if entry.get("alarmId") == current_alarm_id]
+    if len(active) != 1 or len(native.get("active", [])) != 1:
+        raise RuntimeError("Audio observation requires exactly the expected active alarm")
+    offset = re.fullmatch(r"([+-])(\d{2})(\d{2})", shell("date", "+%z"))
+    if not offset:
+        raise RuntimeError("Cannot interpret native audio diagnostic timezone")
+    offset_minutes = (int(offset[2]) * 60 + int(offset[3])) * (1 if offset[1] == "+" else -1)
+    stopped_context = {"currentStartMs": active[0]["fireAtMs"],
+                       "offsetMinutes": offset_minutes, "events": native.get("events", [])}
     transcript = []
 
     def observe():
         dump = shell("dumpsys", "audio", timeout=5)
-        logs = adb("logcat", "-d", "-v", "brief", "-s", "AudioHardening:*", timeout=5)
+        logs = adb("logcat", "-d", "-v", "epoch", "-s", "AudioHardening:*", timeout=5)
         transcript.append(f"Observation {len(transcript) + 1}\n{dump}\n{logs}")
         (args.output.parent / f"audio-policy-{phase}.txt").write_text(
             "\n\n".join(transcript), encoding="utf-8")
-        return evaluate_audio_policy(dump, logs, PACKAGE, int(match.group(1)))
+        return evaluate_audio_policy(dump, logs, PACKAGE, int(match.group(1)), stopped_context)
 
     observation = await_audio_policy(observe)
     check(f"API37 alarm audio has no hardening rejection ({phase})",

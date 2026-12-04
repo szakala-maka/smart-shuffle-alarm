@@ -1,5 +1,26 @@
 # Research Log
 
+## 2026-12-04 - Locked routing proven; historical teardown mute misattributed
+
+- **Emulator-tested07155f1:** API37 job145223244378/run47385105530 proves positive locked fallback route on observation3 (initial2 deviceIds empty), RUNNING_LOCKED, and next actual custom CE playback after unlock with routed/unmuted player. Cleanup verifies PIN cleared/0 pending/no errors. Downloaded evidence build/qa/ci-api37-07155f1. New readiness hypothesis is now confirmed for this observed startup; full job remains failed.
+- **Exact failing timeline:** prior native dismiss at1796405403962=17:30:03.962UTC; old piid79 opControlAudio mute17:30:04.262; release17:30:04.366; new activation fireAt1796405425007=17:30:25.007 and actual CE playerpiid87 routed/unmuted with correct ALARM exemption. Thus the retained diagnostic is from an explicitly stopped player's teardown, not active playback/current activation. No native defect is established by this line.
+- **Unit-tested correlation:**27 tests pass. Only the exact full/reason0 alarm mute can be separated when correlated within2seconds after durable native dismiss/snooze, before current activation and without any intervening ring. Pre-dismiss/current/expired/unknown/uncorrelated/wrong-UID diagnostics remain fatal. Parser handles native month-day/device offset and epoch logcat timestamps/year rollover. Positive current routing/unmuted/default-policy checks remain unchanged; all diagnostics are retained. Actual downloaded post-unlock snapshot replays positively with exactly1 journal-proven teardown mute. This replay is unit evidence, not a fresh emulator gate pass. No native/Dart/permission changes. Issue40 created/milestoned/linked; compilation/actionlint/diff checks pass.
+
+## 2026-12-04 - Candidate milestone and merge-closing issue references aligned
+
+- **GitHub integration-tested:** moved already implemented feature tickets10-15 from their original future-priority milestones into the actual v0.1.0 candidate milestone; no app scope/version changed and future milestones were not deleted. Initial gh issue list search lagged and failed a subset assertion; direct issue API reads for1-15 verified every ticket open with milestone v0.1.0. Use authoritative object reads before treating a delayed search index as a failed mutation.
+- Linked remaining feature/bug tickets1-8,10-15,17-22 to the thread (9 and23-39 already linked). PR16 now has explicit merge-closing references for features1-8/10-15 and fixed bugs17-39. No issue was closed yet; required CI and manual merge remain mandatory. Release ticket9 is explicitly excluded from automatic closure until actual tag/assets/checksums are verified. No source, dependency or workflow run changed.
+
+## 2026-12-04 - Route-readiness head passes current CI quality
+
+- **Unit/integration-tested07155f1:** quality47385105535/job145223244582 passes. Downloaded machine report build/qa/ci-quality-07155f1 has144 visible successful Dart tests, zero skipped and done.success=true. Full job log confirms19 Python tests pass,62 files unchanged by format, and strict analysis has no issues. Actual route publication and complete Direct Boot/post-unlock acceptance remain unverified; fake-sequence tests are not runtime evidence. Other5 platform gates pending at PR inspection.
+- **Emulator-tested07155f1 API26:** job145223245098 in device47385105530 passes. Downloaded build/qa/ci-api26-07155f1 report confirms26/26, result=passed, requested.reboot=true, zero pending alarms and no cleanupErrors. Android build also reports success; API36/API37/iOS remained pending at that PR read.
+
+## 2026-12-04 - Read-only release-target/checksum verifier prepared
+
+- **Unit-tested local audit helper:** build/qa/verify_release.py validates published/non-draft prerelease metadata, resolves annotated/lightweight tag objects to the exact expected commit, requires the5 specified asset names with exactly one signing pair, and recomputes4 downloaded application checksums plus sizes/server digests when available. It only reads GitHub; it never creates/edits a release.
+- Six isolated fixture checks pass: valid prerelease/four checksums accepted; stable flag, draft flag, missing asset, wrong target and tampered artifact rejected. Temporary fixtures removed. This validates the audit helper, not actual release metadata/assets; no publication occurred. Run it on actual downloaded v0.1.0 assets after tagged CI, then separately use Android/iOS artifact inspectors for platform/signing/binary claims.
+
 ## 2026-12-04 - Root recovery proven; locked audio route absent in first snapshot
 
 - **Emulator-tested8cc7626:** API37 job145208339006/run47380878419 passes six audio phases through reboot, then reacquires root after credentialed reboot (adbRootAttempts [2,2]), observes RUNNING_LOCKED and native generated fallback, its durable fallback event and active FGS. Cleanup verifies temporaryCredentialCleared=true and remainingPending=0, no cleanupErrors. Downloaded evidence build/qa/ci-api37-8cc7626.

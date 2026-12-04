@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-04 - Locked routing proven; correlate teardown diagnostics
+
+- **Emulator-tested API37,07155f1:** locked fallback becomes routed/unmuted on observation3; user remains locked. Custom CE playback then occurs after unlock with a routed/unmuted player. Cleanup clears the PIN and leaves zero pending alarms. The overall gate still fails on a historical mute diagnostic.
+- The native journal records prior dismissal at17:30:03.962; the old player gets a full/reason0 mute at17:30:04.262 and releases at17:30:04.366. New CE activation is scheduled17:30:25.007. The rejected line belongs to the already-dismissed player's teardown, not the current activation.
+- **Unit-tested:**27 helper tests pass. Only that known teardown form is classified separately when timestamped within2seconds after durable dismiss/snooze, before current activation and without an intervening ring. Active/pre-dismiss/unknown/uncorrelated errors remain fatal; current routed/unmuted playback is still required. Device timezone and epoch timestamps are handled, all raw diagnostics retained. Recorded post-unlock replay passes; full fresh runtime remains required. No native/Dart app or permission changes. Issue40.
+
 ## 2026-12-04 - Locked-user fallback observed; wait for output-route evidence
 
 - **Emulator-tested API37,8cc7626:** bounded ADB recovery succeeds before and after the credentialed reboot (2 attempts each). The user remains locked while native generated fallback rings; foreground service and fallback journal checks pass. Cleanup clears the temporary PIN and leaves zero pending alarms. API26/API36 and quality/Android pass; iOS remained pending.

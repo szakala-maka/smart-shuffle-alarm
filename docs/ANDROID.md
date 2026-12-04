@@ -186,9 +186,18 @@ policy override is needed.
 
 Route publication is observed over a short bounded readiness window. All raw
 observations are retained, and a route must appear on the current unmuted alarm
-player before acceptance. Actual/unknown policy rejection, mute or override
-fails immediately; a permanently absent route also fails. Four readiness
+player before acceptance. Active or uncorrelated rejection/mute, and any policy
+override, fail immediately; a permanently absent route also fails. Four readiness
 regressions cover these distinctions. A started player alone is insufficient.
+
+AudioService can also log a mute while an explicitly dismissed player is being
+released. The verifier retains and classifies only the known full/reason0 alarm
+mute within2seconds after a durable native dismiss/snooze, before the current
+scheduled activation, with no intervening ring. All other uncorrelated or active
+playback errors remain fatal. Eight correlation regressions cover pre-dismiss,
+expired/current-window, unknown, timestamp, timezone and year-boundary cases.
+This does not permit muting an intended active alarm; every accepted phase still
+needs its own current routed/unmuted player.
 
 Direct Boot acceptance reacquires root after reboot because adbd's root setting
 can reset and `wait-for-device` can return while its transport is still

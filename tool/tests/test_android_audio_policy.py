@@ -1,10 +1,11 @@
 """Regression cases for actual API37 exemptions and silent playback rejection."""
 from pathlib import Path
+from datetime import datetime, timezone
 import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from android_audio_policy import await_audio_policy, evaluate_audio_policy
+from android_audio_policy import await_audio_policy, diagnostic_time_ms, evaluate_audio_policy
 
 
 PACKAGE = "org.smartshuffle.smart_shuffle_alarm"
@@ -19,9 +20,9 @@ PLAYBACK = (f"AudioHardening background playback would be muted for {PACKAGE} ({
             "level: full, reason: 4, usage: USAGE_ALARM")
 
 
-def inspect(player=PLAYER, diagnostics="", override=0, logs=""):
+def inspect(player=PLAYER, diagnostics="", override=0, logs="", context=None):
     dump = f"AudioService Dumpsys\n  players:\n{player}\n\n  mHardeningOverride={override}\n{diagnostics}"
-    return evaluate_audio_policy(dump, logs, PACKAGE, UID)
+    return evaluate_audio_policy(dump, logs, PACKAGE, UID, context)
 
 
 class AudioPolicyTest(unittest.TestCase):
@@ -115,6 +116,59 @@ class AudioPolicyTest(unittest.TestCase):
         result = self.await_sequence([inspect(""), inspect()])
         self.assertTrue(result["passed"])
         self.assertEqual(result["attempts"], 2)
+
+    def teardown_context(self):
+        return {"currentStartMs": 1796405425007, "offsetMinutes": 0,
+                "events": [{"type": "ring", "atMs": 1796405397692},
+                           {"type": "dismiss", "atMs": 1796405403962},
+                           {"type": "ring", "atMs": 1796405425064}]}
+
+    def teardown_line(self):
+        return "12-04 17:30:04:262 " + PLAYBACK.replace("would be muted", "muted").replace("reason: 4", "reason: 0")
+
+    def test_recorded_mute_after_committed_dismiss_is_separate_from_current_player(self):
+        result = inspect(diagnostics=self.teardown_line(), context=self.teardown_context())
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["stoppedPlayerDiagnostics"], [self.teardown_line()])
+        self.assertFalse(result["rejectedDiagnostics"])
+
+    def test_no_journal_context_means_genuine_mute_remains_fatal(self):
+        self.assertFalse(inspect(diagnostics=self.teardown_line())["passed"])
+
+    def test_mute_before_stop_after_grace_or_during_current_activation_is_fatal(self):
+        for stamp in ("17:30:03:900", "17:30:06:100", "17:30:25:100"):
+            with self.subTest(stamp=stamp):
+                line = self.teardown_line().replace("17:30:04:262", stamp)
+                self.assertFalse(inspect(diagnostics=line, context=self.teardown_context())["passed"])
+
+    def test_intervening_ring_prevents_teardown_classification(self):
+        context = self.teardown_context()
+        context["events"].append({"type": "ring", "atMs": 1796405404100})
+        self.assertFalse(inspect(diagnostics=self.teardown_line(), context=context)["passed"])
+
+    def test_unknown_partial_or_other_uid_diagnostic_is_never_teardown(self):
+        for line in (self.teardown_line().replace("full", "partial"),
+                     self.teardown_line().replace(str(UID), "10236"),
+                     self.teardown_line().replace("reason: 0", "reason: 1")):
+            with self.subTest(line=line):
+                self.assertFalse(inspect(diagnostics=line, context=self.teardown_context())["passed"])
+
+    def test_unparseable_timestamp_does_not_hide_mute(self):
+        line = self.teardown_line().split(" ", 2)[2]
+        self.assertFalse(inspect(diagnostics=line, context=self.teardown_context())["passed"])
+
+    def test_epoch_and_device_timezone_timestamps_correlate_to_native_clock(self):
+        context = self.teardown_context()
+        epoch_line = self.teardown_line().replace("12-04 17:30:04:262", "1796405404.262")
+        self.assertTrue(inspect(diagnostics=epoch_line, context=context)["passed"])
+        context["offsetMinutes"] = 120
+        local_line = self.teardown_line().replace("17:30:04:262", "19:30:04:262")
+        self.assertTrue(inspect(diagnostics=local_line, context=context)["passed"])
+
+    def test_diagnostic_date_selects_correct_year_across_new_year(self):
+        reference = round(datetime(2027, 1, 1, 0, 0, 20, tzinfo=timezone.utc).timestamp() * 1000)
+        expected = round(datetime(2026, 12, 31, 23, 59, 59, 700000, tzinfo=timezone.utc).timestamp() * 1000)
+        self.assertEqual(diagnostic_time_ms("12-31 23:59:59:700 AudioHardening", reference), expected)
 
 
 if __name__ == "__main__":
