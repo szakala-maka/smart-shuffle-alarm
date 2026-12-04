@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application>
+        <receiver
+            android:name=".DebugAlarmFixtureReceiver"
+            android:exported="true"
+            android:directBootAware="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="org.smartshuffle.smart_shuffle_alarm.QA" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

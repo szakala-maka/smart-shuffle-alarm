@@ -1,7 +1,8 @@
 # Contributing
 
 Use Flutter 3.50.1 stable (Dart 3.14), the committed pubspec.lock, JDK 17 and
-Android SDK 36. Minimum supported Android API is 26; iOS deployment target is 15.
+Android SDK 37 (platform package `android-37.0`). Minimum supported Android API
+is 26; iOS deployment target is 15. Use an iOS 26+ SDK to compile AlarmKit.
 macOS and Xcode are required to compile iOS.
 
 1. Read `docs/PROGRESS.md` and the relevant platform guide.

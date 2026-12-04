@@ -21,6 +21,9 @@ local alarm as UTC could ring at the wrong hour.
 - Call `planner.plan(alarm: alarm, settings: globalSettings, sounds: library,
   collections: collections, history: confirmedHistory, state: confirmedState)`.
   The default horizon is 14 occurrences, each with 8 preselected snooze choices.
+  The plan and its entries also expose an optional `selectionProgram`, with
+  256 action-indexed selection draws and, for daily mode, 366 date-indexed choices.
+  `programChoiceCount` and `programDayCount` configure these bounded horizons.
 
 Nullable override fields inherit global settings; `false` and an empty list
 remain explicit choices. The nullable `shuffle` field overrides the whole
@@ -93,17 +96,45 @@ differ after native fallback; event replay must record the observed sound and
 reconcile `currentSoundId` accordingly. Only acknowledge events after the
 history/state transaction is durable.
 
-Snooze choices branch from each scheduled ring, and projected snooze history does
-not affect the following day's nominal ring. The native contract can consume
-these finite branches while Dart is absent. It cannot represent every possible
-combination of missed rings, arbitrary snoozes, dismissal, and manual changes.
-Consequently dismiss/manual changes, N-activation counts changed by actual
-snoozes or misses, daily boundaries crossed by unusually late snoozes, and pool
-edits require replay and replanning for exact behavior. The eight-snooze branch
-and fourteen-ring horizon are finite: native code must reuse a safe local choice
-or fallback beyond them. Do not claim unlimited exact frequency behavior while
-the app is killed. iOS notifications select their sound at scheduling and do not
-provide autonomous snooze/dismiss shuffle parity through this contract.
+The nominal snooze branches remain available for legacy/native notification
+consumers. Projected snooze history does not affect the following nominal ring.
+Android program-backed playback instead consumes one per-alarm selection tape
+according to actual actions. It holds the chosen sound for manual/dismiss/snooze
+frequencies, counts both scheduled and snoozed activations for every N, skips
+missed entries without consuming a draw, and maps actual local dates for daily
+mode. An arbitrary number of snoozes within the tape's horizon no longer relies
+on a speculative occurrence branch. Native recurrence extends timing beyond
+the fourteen entries without resetting the program.
+
+The version-1 JSON program is `{version, id, frequency, everyN, mode, timeZone,
+initialState, initialSoundUris, sounds, choices, dailyChoices}`. Each choice is
+`{index, soundId, soundUris, state}`; `state` is a full Dart-generated
+`ShuffleState`, including its remaining bag and known pool. `sounds` maps URI to
+sound ID. A daily map uses unpadded `YYYY-M-D` keys matching `ShuffleEngine`,
+and includes `firstDayKey`/`lastDayKey` in the program. Initial and per-choice
+states are speculative until consumed; native overlays actual activation count
+and day. Forced manual draws build the tape without inflating confirmed
+activations. Choice times/projected history are schedule-time estimates; smart
+weights cannot be recalculated from arbitrary actual intervals while Dart is
+absent. Native never draws random numbers or calculates a new sound choice.
+
+Send `AlarmPlan.selectionProgram` on all alarm definitions, including disabled
+ones with pending native snoozes. Entries carry it as well for compatibility with
+existing channel callers. Identical content preserves native program state on
+reconciliation; replacement must follow event replay. Program events carry
+`programId`, `programIndex`, `programCursor`, `activation`, `shuffleState`,
+`selectedSoundId`, `actualSoundId` after playback, and `programExhausted`.
+Replay `shuffleState` ahead of nominal branch snapshots. A dismiss snapshot
+contains the **next** selected sound, whereas its played URI belongs to the
+previous activation. Record actual playback in history only for ring events.
+See `ANDROID.md` for the channel and durable-state contract.
+
+Programs remain finite. Native holds the last local fallback chain and reports
+exhaustion rather than wrapping the tape. A daily map only covers its declared
+dates. Replenish after replay on app resume; do not claim unlimited killed-app
+shuffle parity. Legacy payloads still cycle finite snooze branches. iOS
+notifications select their sound at scheduling and do not autonomously consume
+Android's action-indexed program.
 
 Randomness is injected rather than persisted as a VM-specific `Random` internal
 state. Persisted plans preserve already selected choices. Identical inputs,
@@ -153,3 +184,13 @@ completed with **No issues found**. `dart format` on those owned directories
 reported 10 files with 0 changes on the final pass.
 Native consumption and real ring behavior are **not tested** by these domain
 tests; platform integration and physical-device verification remain separate.
+
+After adding the Android selection-program planner, `flutter test test/domain`
+completed with **51 tests passed** (**unit-tested**, 2026-12-04). The six added
+tests cover all frequency payloads/confirmed initial state, no-repeat tape
+continuation, daily calendar mapping across DST, disabled-alarm program retention,
+stable content IDs/legacy JSON and bounded horizon validation. Scoped
+`dart analyze lib/features/alarms/domain lib/features/audio/domain test/domain`
+completed with **No issues found**; formatting the two changed Dart files passed.
+Android JVM tests, compilation and emulator behavior are **not tested by this
+implementation agent** and must be recorded separately by the parent.

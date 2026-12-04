@@ -7,6 +7,7 @@ abstract interface class AlarmPlatform {
   Future<Json> schedule({
     required List<Json> entries,
     required List<Json> alarms,
+    int? expectedRevision,
   });
   Future<List<Json>> events();
   Future<void> acknowledge(List<String> ids);
@@ -37,7 +38,12 @@ class MethodChannelAlarmPlatform implements AlarmPlatform {
   Future<Json> schedule({
     required List<Json> entries,
     required List<Json> alarms,
-  }) => _map('schedule', {'entries': entries, 'alarms': alarms});
+    int? expectedRevision,
+  }) => _map('schedule', {
+    'entries': entries,
+    'alarms': alarms,
+    'expectedRevision': ?expectedRevision,
+  });
 
   @override
   Future<List<Json>> events() async {
@@ -68,6 +74,7 @@ class MethodChannelAlarmPlatform implements AlarmPlatform {
       'openBatterySettings',
       'openExactAlarmSettings',
       'openNotificationSettings',
+      'openFullScreenSettings',
     }.contains(method)) {
       throw ArgumentError.value(method, 'method');
     }

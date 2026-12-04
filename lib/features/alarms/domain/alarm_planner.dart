@@ -4,6 +4,20 @@ import '../../audio/domain/shuffle_engine.dart';
 import '../../audio/domain/sound.dart';
 import 'alarm.dart';
 
+Map<String, dynamic> _immutableProgram(Map<String, dynamic> value) {
+  dynamic freeze(dynamic item) {
+    if (item is Map) {
+      return Map<String, dynamic>.unmodifiable(
+        item.map((key, value) => MapEntry(key as String, freeze(value))),
+      );
+    }
+    if (item is List) return List<dynamic>.unmodifiable(item.map(freeze));
+    return item;
+  }
+
+  return freeze(value) as Map<String, dynamic>;
+}
+
 /// Local wall-clock recurrence. Call initializeTimeZones in the application first.
 class RecurrenceCalculator {
   List<DateTime> next(
@@ -89,6 +103,7 @@ class PlannedOccurrence {
     required this.vibration,
     required Iterable<Iterable<String>> snoozeSoundUris,
     required this.recurrence,
+    this.selectionProgram,
   }) : soundUris = List.unmodifiable(soundUris),
        snoozeSoundUris = List.unmodifiable(
          snoozeSoundUris.map((uris) => List<String>.unmodifiable(uris)),
@@ -102,6 +117,9 @@ class PlannedOccurrence {
   final bool vibration;
   final List<List<String>> snoozeSoundUris;
   final AlarmRecurrence recurrence;
+
+  /// Optional v1 native selection program. Legacy platforms can ignore it.
+  final Map<String, dynamic>? selectionProgram;
   DateTime? snoozeAt(DateTime actionAt) => snoozeMinutes == null
       ? null
       : actionAt.toUtc().add(Duration(minutes: snoozeMinutes!));
@@ -115,6 +133,7 @@ class PlannedOccurrence {
     'vibration': vibration,
     'snoozeSoundUris': snoozeSoundUris,
     'recurrence': recurrence.toJson(),
+    if (selectionProgram != null) 'selectionProgram': selectionProgram,
   };
   factory PlannedOccurrence.fromJson(Map<String, dynamic> json) =>
       PlannedOccurrence(
@@ -134,6 +153,11 @@ class PlannedOccurrence {
         recurrence: AlarmRecurrence.fromJson(
           Map<String, dynamic>.from(json['recurrence'] as Map),
         ),
+        selectionProgram: json['selectionProgram'] == null
+            ? null
+            : _immutableProgram(
+                Map<String, dynamic>.from(json['selectionProgram'] as Map),
+              ),
       );
 }
 
@@ -174,6 +198,7 @@ class AlarmPlan {
     required this.cursor,
     required Map<String, ShuffleState> statesAfterRing,
     Map<String, List<ShuffleState>> statesAfterSnooze = const {},
+    this.selectionProgram,
   }) : entries = List.unmodifiable(entries),
        statesAfterRing = Map.unmodifiable(statesAfterRing),
        statesAfterSnooze = Map.unmodifiable(
@@ -185,6 +210,9 @@ class AlarmPlan {
   final List<PlannedOccurrence> entries;
   final PlanningCursor cursor;
 
+  /// Action-indexed program shared by all entries, including disabled alarms.
+  final Map<String, dynamic>? selectionProgram;
+
   /// A native ring event can commit this occurrence's state, never the final cursor.
   final Map<String, ShuffleState> statesAfterRing;
 
@@ -193,6 +221,7 @@ class AlarmPlan {
   Map<String, dynamic> toJson() => {
     'entries': entries.map((e) => e.toJson()).toList(),
     'cursor': cursor.toJson(),
+    if (selectionProgram != null) 'selectionProgram': selectionProgram,
     'statesAfterRing': statesAfterRing.map(
       (id, state) => MapEntry(id, state.toJson()),
     ),
@@ -208,6 +237,11 @@ class AlarmPlan {
     cursor: PlanningCursor.fromJson(
       Map<String, dynamic>.from(json['cursor'] as Map),
     ),
+    selectionProgram: json['selectionProgram'] == null
+        ? null
+        : _immutableProgram(
+            Map<String, dynamic>.from(json['selectionProgram'] as Map),
+          ),
     statesAfterRing: (json['statesAfterRing'] as Map).map(
       (id, state) => MapEntry(
         id as String,
@@ -249,6 +283,8 @@ class AlarmPlanner {
     Iterable<SoundCollection> collections = const [],
     int count = 14,
     int snoozeCount = 8,
+    int programChoiceCount = 256,
+    int programDayCount = 366,
     DateTime? after,
   }) {
     if (count < 0 || count > 10000) {
@@ -256,6 +292,12 @@ class AlarmPlanner {
     }
     if (snoozeCount < 0 || snoozeCount > 100) {
       throw ArgumentError.value(snoozeCount, 'snoozeCount');
+    }
+    if (programChoiceCount < 1 || programChoiceCount > 10000) {
+      throw ArgumentError.value(programChoiceCount, 'programChoiceCount');
+    }
+    if (programDayCount < 1 || programDayCount > 3660) {
+      throw ArgumentError.value(programDayCount, 'programDayCount');
     }
     final effective = alarm.overrides.resolve(settings);
     var simulatedHistory =
@@ -357,8 +399,114 @@ class AlarmPlanner {
         ),
       );
     }
+    // Build after legacy branches so their seeded call sequence stays stable.
+    // Each manual draw advances the selection algorithm once; native code only
+    // consumes this tape when the configured frequency actually requests it.
+    final initial = cursor?.state ?? state ?? ShuffleState();
+    var programState = initial;
+    var programHistory =
+        cursor?.projectedHistory ?? history ?? PlaybackHistory();
+    final choices = <Map<String, dynamic>>[];
+    Map<String, dynamic> encodeChoice(ShuffleSelection choice) => {
+      'soundId': choice.sound.id,
+      'soundUris': chain(choice.sound),
+      'state': choice.state.toJson(),
+    };
+    final first = dates.isEmpty ? start : dates.first;
+    for (var index = 0; index < programChoiceCount; index++) {
+      final at = first.add(Duration(days: index));
+      final choice = engine.select(
+        config: effective.shuffle,
+        pool: pool,
+        state: programState,
+        history: programHistory,
+        trigger: SelectionTrigger.manual,
+        at: at,
+        dayKey: dayKey(at),
+        dailySeed: alarm.id,
+      );
+      choices.add({...encodeChoice(choice), 'index': index});
+      programState = choice.state;
+      programHistory = programHistory.record(
+        PlaybackRecord(
+          eventId: 'program:${alarm.id}:$index',
+          soundId: choice.sound.id,
+          at: at,
+        ),
+      );
+    }
+    final daily = <String, Map<String, dynamic>>{};
+    if (effective.shuffle.mode == ShuffleMode.daily) {
+      final local = tz.TZDateTime.from(start, location);
+      var civil = DateTime.utc(local.year, local.month, local.day);
+      for (var i = 0; i < programDayCount; i++) {
+        final at = recurrence.resolveLocal(
+          location,
+          civil.year,
+          civil.month,
+          civil.day,
+          12,
+          0,
+        );
+        final day = '${civil.year}-${civil.month}-${civil.day}';
+        daily[day] = {
+          ...encodeChoice(
+            engine.select(
+              config: effective.shuffle,
+              pool: pool,
+              state: initial,
+              history: history ?? PlaybackHistory(),
+              trigger: SelectionTrigger.manual,
+              at: at,
+              dayKey: day,
+              dailySeed: alarm.id,
+            ),
+          ),
+          'index': i,
+        };
+        civil = civil.add(const Duration(days: 1));
+      }
+    }
+    final current = pool.where((s) => s.id == initial.currentSoundId);
+    final program = <String, dynamic>{
+      'version': 1,
+      'frequency': effective.shuffle.frequency.name,
+      'everyN': effective.shuffle.everyN,
+      'mode': effective.shuffle.mode.name,
+      'timeZone': alarm.recurrence.timeZone,
+      'initialState': initial.toJson(),
+      'initialSoundUris': current.isEmpty ? <String>[] : chain(current.first),
+      'sounds': {
+        for (final sound in [...pool, bundledFallback]) sound.uri: sound.id,
+      },
+      'choices': choices,
+      'dailyChoices': daily,
+      if (daily.isNotEmpty) 'firstDayKey': daily.keys.first,
+      if (daily.isNotEmpty) 'lastDayKey': daily.keys.last,
+    };
+    // Stable content identity, independent of Dart's process-specific hashCode.
+    var hash = 2166136261;
+    for (final unit in '${alarm.id}|$program'.codeUnits) {
+      hash = ((hash ^ unit) * 16777619) & 0xffffffff;
+    }
+    program['id'] = '${alarm.id}:$hash';
+    final immutableProgram = _immutableProgram(program);
     return AlarmPlan(
-      entries: entries,
+      entries: entries.map(
+        (entry) => PlannedOccurrence(
+          id: entry.id,
+          alarmId: entry.alarmId,
+          fireAt: entry.fireAt,
+          label: entry.label,
+          soundUris: entry.soundUris,
+          snoozeMinutes: entry.snoozeMinutes,
+          vibration: entry.vibration,
+          snoozeSoundUris: entry.snoozeSoundUris,
+          recurrence: entry.recurrence,
+          selectionProgram: immutableProgram,
+        ),
+      ),
+      selectionProgram: immutableProgram,
       statesAfterRing: states,
       statesAfterSnooze: snoozeStates,
       cursor: PlanningCursor(
