@@ -1,6 +1,13 @@
 # iOS scheduling
 
-Implementation status (2026-12-04): **not tested** for Swift compilation, simulator integration, and physical-device behavior. Development took place on Windows without Swift/Xcode. Source/API research and static configuration inspection are described below; neither is an iOS build or a ring test. macOS CI must build the unsigned simulator app before this path is considered compile-verified. There is no Clock-app parity claim.
+Verification (2026-12-04): source41c801b passes144 host tests, unsigned
+simulator compilation and all five native RunnerTests in [macOS CI47364544095](https://github.com/szakala-maka/smart-shuffle-alarm/actions/runs/47364544095).
+Xcode26.6 uses SDK26.5. The downloaded ZIP is valid, contains ARM64/x86_64
+simulator code, declares minimum iOS15/version0.1.0+1, and has no app signature;
+the actual binary links AlarmKit. Raw xcresult was retained; all five per-test success lines were
+inspected. This is simulator compilation and native model/persistence testing.
+Actual notification/AlarmKit delivery, permission UI, silent/Focus behavior and
+physical-device ringing remain not tested. No Clock-app parity is claimed.
 
 ## Apple-source assessment and decision
 
@@ -134,4 +141,4 @@ job, with an ARM capacity notice. This is infrastructure failure, not a Swift
 build/test result. GitHub's [current runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
 lists `macos-latest` as ARM and `macos-26-intel` as a standard Intel runner.
 The SDK26+ guard, unsigned simulator build and RunnerTests remain required;
-Intel execution is unverified until the refreshed job runs.
+Intel execution is now verified by run47364544095, including all five native tests; physical delivery remains unverified.

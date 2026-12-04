@@ -1,5 +1,12 @@
 # Decision Log
 
+## 2026-12-04 - Target the released API37 major with retained compatibility gates
+
+- Context: original specification requires the latest stable Android target. The initial36 target was validated on installed tooling, but a final source audit found the official Android17/API37 release announcement dated16June2026. SDK setup explicitly uses compileSdk/targetSdk37; stable SDK inventory includes platform37.0.
+- Decision: compile/target37 with min26 retained, use exact SDK package37.0 for the latest-major emulator, preserve26/36 regression jobs, and require API37 before merge/release. Flutter/AGP/Kotlin pins remain unchanged.
+- Alternatives: retaining36 would miss the requirement; selecting prerelease SDKs would add unsupported risk. Integer37 follows official target guidance; minor37.x package suffixes do not change targetSdk major.
+- Risks/validation: Android17 background audio may fail silently; exact permission plus USAGE_ALARM/FGS is documented exempt, and acceptance captures per-phase hardening diagnostics. Local compile/JVM55 pass; actual API37 delivery/Direct Boot remains pending CI. Revisit on failed37 acceptance or a later stable major. Sources and executed commands live in RESEARCH_LOG.
+
 This file records meaningful decisions and their rationale.
 
 Use it when future readers may ask:

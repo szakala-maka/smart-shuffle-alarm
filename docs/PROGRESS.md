@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-04 - iOS native gate passes; latest Android target corrected
+
+- **macOS build/native-tested:** source41c801b run47364544095 passes144 host tests, unsigned simulator build and all five named RunnerTests. Inspected full log and retained xcresult artifact; simulator ZIP CRCs valid, ARM64/x86_64 Mach-O platform7, minimum15/version0.1.0+1, no app signature, actual AlarmKit framework linked. ZIP SHA256b4e543d03bbdce47c3c78a118ffb155ac75d560e8c9f530533602561b02a0b1c. Physical/actual Apple delivery remains not tested.
+- Final requirement audit found target36 did not meet latest-stable instruction: official Android17 release16June2026 and stable SDK inventory establish API37. Compile/target now37, min26 preserved; installed only SDK platform37.0/build-tools37 alongside existing packages. No dependency/version or shared AVD changes. Issue36.
+- **Build/unit-tested API37:** x64 debug APK builds94.6s, manifest confirms min26/target37; native JVM55 tests pass27s. Five hardening-evidence cases and seven workflow-evidence cases pass; Python/actionlint clean. New required API37 job uses SDK package37.0, asserts actual runtime API and all hardening/Direct Boot observations. Six main checks required, previous five retained.
+- All former41c801b gates pass, but API37 runtime and fresh final-head gates are required before merge/release. API26/36 acceptance remains in CI. Current native service already matches documented API37 alarm exemption (exact access + USAGE_ALARM + mediaPlayback FGS); diagnostics will reject silent framework suppression.
+
 ## 2026-12-04 - macOS host-test deadline diagnosed
 
 - Intel macOS run47361334149 acquired a runner and passed Xcode26.6/SDK26.5 guard and analysis. Host tests ended132 pass/12 fail before native compilation. The first failure is an explicit45s timeout in the multi-step CRUD test at app_flows_test.dart:82, after final delete confirmation; later guarded-pump errors cascade from that timed-out case. Same-source Linux quality passes144; its CRUD flow took8.294s.

@@ -7,6 +7,7 @@ gh, env = session()
 payload = {
     "required_status_checks": {"strict": True, "contexts": [
         "Format, analyze and test", "android", "ios", "Native alarms API 26", "Native alarms API 36",
+        "Native alarms API 37",
     ]},
     "enforce_admins": True,
     "required_pull_request_reviews": {"dismiss_stale_reviews": True,

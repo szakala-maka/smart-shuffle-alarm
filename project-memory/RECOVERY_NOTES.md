@@ -1,5 +1,13 @@
 # Recovery Notes
 
+## 2026-12-04 - API37 update ready; iOS5 and simulator archive proven
+
+- HEAD/remote41c801b, now all former five gates passed. macOS47364544095 passes144 host tests, unsigned simulator build and all five RunnerTests; logs/xcresult/ZIP inspected (universal ARM64+x86_64 simulator, min15/version0.1.0+1/no app signature, actual AlarmKit linked). No physical or actual Apple-delivery claim. No local sessions/delegates running.
+- Uncommitted target37 unit: android/app compile/target37 (min26), CI matrix26/36/37 with sdk37.0, actual API/Direct Boot/audio evidence guards, conditional API37 hardening capture after eight playback phases, configure_branch_protection.py includes37, and updated guides/progress/acceptance/memory. Stronger main policy already applied: six required checks, old five retained. Issue36.
+- Why necessary: official Android17 release16June2026 and setup guidance establish API37; the original latest-stable requirement was not met by36. SDK Manager stable inventory confirmed37 packages. SDK37.0/build-tools37 installed alongside existing D: SDK; preserve all AVDs/global paths. No dependency/version changes.
+- Verified locally: target37 x64 APK build94.6s, aapt min26/target37, JVM55 pass27s with XML inspected,5 audio-helper and7 workflow-verifier synthetic cases, Python compilation and actionlint pass. API37 runtime remains NOT TESTED until new required CI. Root owns all current edits.
+- Next: final diff/memory strict audit; commit/push target37 with neutral identity then immediately link PR16. Fresh six gates, especially API37 boot/locked-boot/no-hardening rejection, must pass. Then final acceptance, ready+squash, main green, authorized v0.1.0 prerelease/tag/assets/checksums. No tag/release yet. Persistent PR watch stays active; do not loop/sleep or re-register on wakes. Never reboot/set PIN on shared5554/5556.
+
 ## 2026-12-04 - Mac UI deadline fix under regression
 
 - Local/remote3cafad3 plus uncommitted harness timeout45->120s and docs/memory. All local sessions/delegates terminal. Presentation/widget16-flow regression passed113s; scoped analysis clean and format unchanged. Normal app remains installed/restored on5554; no local reboot/PIN.
@@ -22,6 +30,13 @@
 This file is the fastest resume point after chat loss, model migration, or interrupted work.
 
 Newest entries should appear first.
+
+## 2026-12-04 - Mac host tests pass; simulator compilation live
+
+- Local/remote41c801b, normal app still restored on5554; no local sessions/delegates running. PR16 draft, title/body refreshed with verified device/cache/artifact evidence. No tag/release. Memory evidence notes may remain local until next substantive commit; do not re-push published fixes.
+- Current macOS47364544095/job145150667002: setup/SDK/analyze pass; host-test step explicitly success15:28:41->15:32:34Z (233s). Unsigned simulator build completed success15:41:29Z after535s. Native RunnerTests began15:41:29Z and are live; result/counts/xcresult and simulator ZIP remain unverified. This confirms both host deadline fix and actual unsigned simulator compilation at41c801b. Inspect failure immediately if build turns red.
+- All four non-iOS gates pass: quality47364544191/job145150667731, Android47364543953/job145150666627, devices47364544165/API26job145150668233/API36job145150667542. Current quality144 and device26/42 actual Direct Boot reports downloaded/inspected; see RESEARCH_LOG. Prior3cafad3 has quality144, inspected Android archives and actual API26=26/API36=42 Direct Boot proof. Live Commons offline cached native ring passed at identical production code.
+- Remaining: real Swift/RunnerTests/artifacts + refreshed required gates, final acceptance/evidence docs, ready+squash, main green, authorized v0.1.0 prerelease/tag/assets/checksums. Use neutral contributor per-command identity. PR watch active until merge; no poll/sleep loops or re-registering on wakes. Never reboot/set PIN on shared local AVD.
 
 ## 2026-12-04 - 3cafad3 pushed; Intel macOS really running
 

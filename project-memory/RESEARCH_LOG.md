@@ -1,5 +1,28 @@
 # Research Log
 
+## 2026-12-04 - iOS5 proven; target37 closes latest-stable requirement gap
+
+- **Build/native-tested on macOS:** run47364544095 source41c801b completed success. Inspected full job log:144 host passes and five explicit RunnerTests case success lines, set equality with all five source @Test names. Raw xcresult downloaded. Simulator ZIP inspected: CRC valid, universal ARM64/x86_64 slices, Mach-O platform7 for both, Info.plist iPhoneSimulator/SDK26.5/min15/version0.1.0+1, no top-level app signature; Runner.debug.dylib links /System/Library/Frameworks/AlarmKit.framework/AlarmKit. SHA256b4e543d03bbdce47c3c78a118ffb155ac75d560e8c9f530533602561b02a0b1c. Report build/qa/ios-artifact-inspection-41c801b.json, bulk downloads on task D: storage. Initial inspector assumed a thin binary; corrected to parse actual fat slices. This was an inspection-script assumption, not a build failure. No physical or actual Apple alarm-delivery claim.
+- **Requirement gap:** original requires latest-stable target/API emulator. Fetched official https://android-developers.googleblog.com/2026/06/Android-17.html (release16June2026), https://developer.android.com/about/versions/17/setup-sdk (compile/target37), and background audio hardening guidance. Older platform index still listed36 despite later dates; release announcement plus stable-channel SDK inventory proves37. SDK Manager17.0 --list --channel=0 shows37.0/37.1/37.2; use baseline stable major37 package37.0, target integer37 per official setup. Issue36.
+- **Local build/unit-tested, target37 worktree:** installed platforms;android-37.0 and build-tools;37.0.0 alongside existing D:/Android/Sdk packages (no shared AVD/global config changes). CLI17 warned about schema4 but install succeeded; jar/tools verified. flutter build apk --debug --target-platform android-x64 --no-pub passes94.6s; aapt confirms compile37/target37/min26/version0.1.0+1. Gradle :app:testDebugUnitTest in-process/max-workers2 passes27s; XML total55/no failures/errors/skips. Logs android-debug-api37.log/native-api37.log.
+- **CI verification:** pinned emulator action source at324029e2 supports string API inputs; verified its exact platform/system-image package interpolation via GitHub contents API after raw fetch failed. Matrix retains26/36 and adds label37/sdk37.0. Post-run guard asserts actual API label, real Direct Boot and all eight API37 audio observations. Five isolated helper cases and seven exact workflow validator cases pass; py_compile/actionlint clean. Native service already has exact access + USAGE_ALARM/mediaPlayback FGS exemption; API37 runtime still pending, not inferred from MediaPlayer.start. Main strict required checks now six, including Native alarms API37; prior five retained. Backup/payload in build/qa/required-checks-*-api37.json.
+
+## 2026-12-04 - First unsigned iOS simulator build succeeds
+
+- **Build verified:** current41c801b macOS run47364544095/job145150667002 reports flutter build ios --simulator --debug --no-codesign completed success, started15:32:34Z/completed15:41:29Z (535s). SDK26.5 guard and host tests passed beforehand. This is unsigned simulator compilation, not a distributable IPA or physical alarm-delivery test.
+- **Verified live wait:** native persistence/planning step (tool/ios_native_tests.py) began15:41:29Z and is running. Native RunnerTests outcome, xcresult counts and packaged simulator ZIP remain unverified. ci_logs returned no live job log; use completed logs/artifacts when ready.
+
+## 2026-12-04 - All four Linux gates verified at41c801b
+
+- **Unit/integration-tested:** quality47364544191 passed; downloaded build/qa/ci-quality-41c801b machine report confirms144 successful nonhidden testDone events, zero skips and final done.success=true.
+- **Emulator-tested API26/36:** device47364544165 completed success. Downloaded reports under build/qa/ci-device-41c801b confirm26/26 and42/42, result=passed, zero pending/cleanup errors. API36 Direct Boot explicitly requested=true, RUNNING_LOCKED at playback, temporaryCredentialCleared=true. All required native scenarios really ran on current head.
+- PR checks now quality/Android/API26/API36 success, iOS pending, no unresolved review threads. iOS47364544095/job145150667002 remains actual unsigned simulator build after host tests passed. No merge/tag/release yet.
+
+## 2026-12-04 - macOS host gate passes; actual iOS build started
+
+- **Unit/integration-tested on macOS:** run47364544095/job145150667002 at41c801b reports the flutter test --timeout60s --concurrency=2 step completed success, started15:28:41Z/completed15:32:34Z (233s). The earlier45s deadline failure does not recur with the finite120s flow deadline. Per-test counts/timings await completed job logs; do not infer them from the step metadata.
+- **Verified live wait:** actual flutter build ios --simulator --debug --no-codesign started15:32:34Z and is in progress. No Swift compilation/native RunnerTests/simulator artifact success claimed yet. This is the first reached native iOS build gate after resolving runner capacity and host-test timing.
+
 ## 2026-12-04 - Intel host widget timeout before native compilation
 
 - **Unit/integration-tested:** flutter test test/presentation test/widget_test.dart --no-pub --concurrency=1 --reporter expanded passed16/16 in113s on Windows with the120s bound; log presentation-host-deadline.log. dart analyze test/presentation/harness.dart reports no issues; format unchanged. This validates preserved flows locally, not the pending macOS timing hypothesis. All local sessions terminal.

@@ -69,6 +69,21 @@ def check(name, condition, details=None):
         raise AssertionError(name)
 
 
+def check_audio_policy(phase):
+    if evidence.get("api", 0) < 37:
+        return
+    # API37 can silently suppress a background player even after start() returns.
+    # Retain framework evidence before each reboot clears the previous log buffer.
+    dump = shell("dumpsys", "audio")
+    logs = adb("logcat", "-d", "-v", "brief", "-s", "AudioHardening:*")
+    text = dump + "\n" + logs
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    (args.output.parent / f"audio-policy-{phase}.txt").write_text(text, encoding="utf-8")
+    blocked = [line for line in text.splitlines()
+               if "AudioHardening" in line and PACKAGE in line]
+    check(f"API37 alarm audio has no hardening rejection ({phase})", not blocked, blocked)
+
+
 def state():
     # run-as normally chdirs into CE storage and can fail before first unlock.
     # Only the explicitly disposable, rooted CI scenario uses a root DP read.
@@ -327,6 +342,7 @@ try:
               ((PACKAGE in resumed) == (location == "foreground")), resumed)
         snapshot = wait_for(lambda s: len(played(s)) > before)
         check(f"Real native playback with app {location}", bool(snapshot.get("active")))
+        check_audio_policy(f"{location}-ring")
         # Keep Flutter paused when the native alarm activity finishes, avoiding
         # a lifecycle reconciliation racing the next isolated native fixture.
         shell("input", "keyevent", "KEYCODE_HOME")
@@ -383,6 +399,7 @@ try:
           snapshot["programs"][current_alarm_id]["state"]["activations"] == 1)
     check("Foreground alarm playback service running", "AlarmPlaybackService" in
           shell("dumpsys", "activity", "services", PACKAGE))
+    check_audio_policy("process-death-ring")
     fixture("snooze")
     snapshot = state()
     pending = [e for e in snapshot.get("pending", []) if e.get("isSnooze")]
@@ -399,6 +416,7 @@ try:
     check("Snooze rings with its planned sound", played(snapshot)[-1]["soundUri"].endswith("bright.wav"))
     check("Native program counted snooze as the second activation",
           snapshot["programs"][current_alarm_id]["state"]["activations"] == 2)
+    check_audio_policy("snooze-ring")
     fixture("dismiss")
     check("Dismiss clears active playback", not state().get("active"))
     before = len(played(state()))
@@ -406,6 +424,7 @@ try:
     snapshot = wait_for(lambda s: len(played(s)) > before)
     check("Missing primary file reaches fallback playback", played(snapshot)[-1]["soundUri"].endswith("gentle.wav"))
     check("Fallback event journaled", any(e.get("type") == "fallback" for e in snapshot.get("events", [])))
+    check_audio_policy("missing-file-fallback")
     fixture("dismiss")
     if args.reboot:
         before = len(played(state()))
@@ -420,6 +439,7 @@ try:
         shell("input", "keyevent", "KEYCODE_MENU")
         snapshot = wait_for(lambda s: len(played(s)) > before, timeout=160)
         check("Alarm rings after emulator reboot/unlock", bool(snapshot.get("active")))
+        check_audio_policy("reboot-ring")
         fixture("dismiss")
     if args.direct_boot:
         check("Disposable AVD uses file-based encryption",
@@ -467,6 +487,7 @@ try:
             for event in snapshot.get("events", [])))
         check("Alarm foreground service runs before unlock", "AlarmPlaybackService" in
               shell("dumpsys", "activity", "services", PACKAGE))
+        check_audio_policy("locked-boot-ring")
         evidence["directBootLockedSnapshot"] = snapshot
         evidence["directBootUserAfterUnlock"] = unlock_test_user()
         fixture("dismiss")
@@ -476,6 +497,7 @@ try:
         snapshot = wait_for(lambda s: len(played(s)) > before)
         check("Custom CE sound plays after first unlock",
               played(snapshot)[-1]["soundUri"] == "file://" + CUSTOM_PATH)
+        check_audio_policy("unlocked-custom-ring")
         fixture("dismiss")
     evidence["result"] = "passed"
 except BaseException as error:

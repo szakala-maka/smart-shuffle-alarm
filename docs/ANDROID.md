@@ -4,11 +4,17 @@
 
 The Android ring path is Kotlin and does not start Flutter or call Dart. `AlarmEngine` owns transitions, `NativePlanStore` writes an `AtomicFile` snapshot, `AlarmReceiver` consumes exact alarms and handles system changes, and `AlarmPlaybackService` owns audio, vibration, wake locks and the foreground notification. `ActiveAlarmActivity` provides native snooze/dismiss controls over the lock screen. `NativeAlarmTimeline` handles recurrence with injectable time and device zone; `NativeStateRevision` guards optimistic schedule publication independently of Android APIs.
 
-**Direct Boot validation:** static inspection on 2026-12-04 parsed the main/debug/profile manifests with PowerShell `[xml](Get-Content -Raw ...)` and passed `git diff --check`. The implementation agent did not run Gradle, a build, emulator or adb while the parent coordinated the shared SDK/AVD relocation. The new source/tests have not been compiled/executed by this agent; locked-boot delivery, audio, permissions and physical-device reliability remain runtime acceptance work. The parent records compilation/test/device evidence in `docs/PROGRESS.md`.
+**Verification (2026-12-04):** source41c801b passes55 native JVM tests and
+API26/36 emulator acceptance26/42, including actual reboot, locked-user generated
+fallback and custom CE audio after unlock. The latest-stable audit identified
+Android17/API37, released16June2026; compile/target are now37 with min26 retained.
+The API37 x64 APK builds and its55 native tests pass locally. API37 runtime
+acceptance is required before merge. Physical audible/vibration behavior remains
+not tested. See `docs/PROGRESS.md` for exact sources and results.
 
 ## Scheduling and persistence
 
-- Minimum API 26; compile/target API 36. Java/Kotlin JVM target 17. Gradle is limited to two workers and a 2 GB Java heap to bound build resource use.
+- Minimum API 26; compile/target API 37 (stable SDK package `37.0`). Java/Kotlin JVM target 17. Gradle is limited to two workers and a 2 GB Java heap to bound build resource use.
 - `AlarmManager.setAlarmClock()` arms the earliest pending occurrence for each alarm ID. Each alarm has its own immutable explicit broadcast `PendingIntent`, distinguished by a URI containing the alarm ID; hash collisions cannot overwrite another alarm.
 - A complete schedule snapshot is validated before replacement. Regular pending plans are replaced, while active rings are retained. Native snoozes survive replacement for every alarm still present in definitions, including disabled one-shots. Deleting a definition cancels its pending snoozes. Editing one alarm does not clear unrelated active or snoozed alarms.
 - Only changed per-alarm OS targets are replaced during schedule/action transitions. App resume and system reconciliation rearm all pending per-alarm targets because process death, restart or grant changes can invalidate OS state. Definitions with no future entries cause their former OS target to be canceled.
@@ -142,3 +148,25 @@ For every result, record the API/image, command or UI action, planned/delivered 
 Debug builds include `DebugAlarmFixtureReceiver`, exported only in `src/debug/AndroidManifest.xml`, marked Direct Boot aware, and protected by the signature/development `android.permission.DUMP` permission (available to adb shell). Its action is `org.smartshuffle.smart_shuffle_alarm.QA`; commands are `schedule` (JSON `payload` with complete `entries`/`alarms`), `status`, `reconcile`, `snooze`, `dismiss`, and `manual` (actions require `alarmId`). Ordered-broadcast `resultCode` is 1 on success with status JSON in `resultData`, or 0 with exception class/message. These commands use real production APIs against the same DP store before/after unlock and never initialize Flutter. A locked fixture can publish a nonempty native plan; it does not decrypt CE audio, bypass force-stop, simulate a boot or fake delivery/playback. `reconcile` returns production reconciliation/status; real due alarms still deliver via AlarmManager. The receiver is absent from release sources/manifests. Preserve the debug INTERNET permission used by Flutter tooling.
 
 The pure JVM suites contain 55 tests: 20 in `NativeSelectionProgramTest`, 11 in `NativeAlarmTimelineTest`, 7 in `NativeStateRevisionTest`, 15 in `NativePlanStorageTest`, and 2 in `NativeRingAudioPolicyTest`. The original suites cover frequency triggers, persisted state/reconciliation, actual N counts, local midnight/daily mapping with travel and fixed-zone controls, finite exhaustion, actual fallback identity, late callbacks with newer retained state, Dart-shaped definition/entry timezone policy, backward/forward clock changes, active/snooze/consumed protections, DST resolution, and optimistic publication with competing threads. The new suites use real temporary files and injected DP IO to test migration gates, full-state/revision preservation, legacy AtomicFile backup precedence, failed/mismatched read-back, corruption and source retention, locked empty-reconcile protection, locked fixture publication, and custom-audio eligibility before/after unlock. DP writes still use Android AtomicFile in production; the pure tests do not emulate or claim to verify Android's fsync/rename implementation. They use the existing JUnit 4 and ordinary JVM `org.json` test dependencies. From `android`, run `.\gradlew.bat :app:testDebugUnitTest` after coordinating resources with the parent. These new tests are authored but **not executed by this implementation agent**; they do not prove OS scheduling, method-channel/device concurrency, Direct Boot delivery or audible playback. The parent records actual compilation and test evidence in `docs/PROGRESS.md`.
+
+## Android17 / API37 acceptance
+
+The [Android17 release announcement](https://android-developers.googleblog.com/2026/06/Android-17.html)
+and [SDK setup](https://developer.android.com/about/versions/17/setup-sdk) establish
+API37 as the released major target. Older release-index pages still listing36
+were insufficient evidence of the latest target. The build retains the pinned
+Flutter/AGP/Kotlin versions; SDK37 is installed alongside existing SDKs.
+
+CI retains API26 and36 and adds required **Native alarms API37**. The emulator
+action accepts the exact SDK package string `37.0`, while the job/report assert
+runtime API37. The verifier rejects a mislabeled older image, omitted Direct
+Boot execution or missing API37 audio-policy observations.
+
+Google's [background audio hardening guidance](https://developer.android.com/about/versions/17/changes/bg-audio)
+requires a foreground service and exempts alarm-stream playback from WIU gating
+when exact-alarm permission is granted. The service already starts its
+mediaPlayback FGS before playback and uses `USAGE_ALARM` audio/focus attributes.
+API37 acceptance captures `dumpsys audio` and hardening logs after foreground,
+background, process-death, snooze, fallback, reboot, locked-boot and post-unlock
+rings, and fails on a package-specific hardening rejection. These diagnostics
+complement actual native events; they do not prove physical audibility.
