@@ -115,6 +115,10 @@ Downloads must match provider-declared byte size when supplied. Requests have a
 20-second total deadline per attempt, including headers and body (configurable
 up to 60 seconds). Network failures, truncation, HTTP 408/429/5xx retry at most
 three total attempts, with 250 ms and 500 ms backoff; permanent errors do not.
+Dart IOClient can decompress gzip while preserving the original transfer-length
+header. Exact length comparison therefore applies to identity responses; both
+advertised transfer size and the actual decoded stream remain bounded. This
+avoids rejecting intact compressed metadata or accepting oversized expansion.
 MediaWiki JSON-level API errors are surfaced without an additional retry loop.
 
 SHA-256 is calculated and stored for every accepted download. If a provider
@@ -213,3 +217,27 @@ Production just_audio codec preparation, OS secure
 storage, Android/iOS builds and
 physical-device alarm behavior are **not tested** by this backend's injected
 tests. Tests never use live networking or platform audio plugins.
+
+## Opt-in live mobile verification
+
+**Emulator integration-tested API36:** the live Commons/cache/native-ring flow
+passed on 2026-12-04 (98 seconds after build/install). It downloaded 2,176,890
+bytes of permitted CC BY 4.0 Ogg audio by Meyd?n; production just_audio validation,
+SHA-256 and stored attribution passed. The test closed its HTTP client and disabled
+online discovery before scheduling, observed the actual cached file URI in the
+native ring event, then verified dismiss/history, cache protection and played
+exclusion. Log: `build/qa/device-live-online-installed-granted.log`.
+
+This test is intentionally opt-in because it uses the public service. It does
+not replace deterministic transport/cache tests or establish iOS codec support.
+Run it with an installed matching test APK and granted exact/notification access:
+
+```powershell
+flutter test integration_test/live_online_audio_test.dart -d emulator-5554 --no-pub --no-uninstall --timeout 240s --dart-define=LIVE_COMMONS=true
+```
+
+Flutter 3.50.1 removes integration packages by default on completion. If a prior
+run removed this package, install the exact built test target before granting its
+permissions; `--no-uninstall` retains it for subsequent checks. Granting before
+the package exists fails. Initial runs exposed the compressed-length defect and
+this setup error; only the later executed run passed.

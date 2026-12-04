@@ -106,6 +106,13 @@ class OnlineHttp {
           return;
         }
         final declared = response.contentLength;
+        // IOClient automatically decompresses gzip but retains the wire
+        // Content-Length/Content-Encoding headers. Only an identity body can
+        // be compared byte-for-byte with that declared transfer length.
+        final encoding = response.headers[HttpHeaders.contentEncodingHeader]
+            ?.trim()
+            .toLowerCase();
+        final identityBody = encoding == null || encoding == 'identity';
         if (declared != null && (declared < 1 || declared > maxBytes)) {
           await response.stream.listen((_) {}).cancel();
           stop(const OnlineAudioException('size_limit'));
@@ -133,7 +140,9 @@ class OnlineHttp {
           onDone: () {
             if (result.isCompleted) return;
             if (builder.isEmpty ||
-                declared != null && builder.length != declared) {
+                identityBody &&
+                    declared != null &&
+                    builder.length != declared) {
               stop(
                 const OnlineAudioException(
                   'truncated_response',

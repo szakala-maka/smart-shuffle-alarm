@@ -192,6 +192,52 @@ void main() {
     },
   );
 
+  test(
+    'automatically decompressed gzip uses decoded bytes within cap',
+    () async {
+      final api = OnlineHttp(
+        client: StreamingClient(
+          (_) async => http.StreamedResponse(
+            Stream.value(List.filled(80, 65)),
+            200,
+            contentLength: 30,
+            headers: {
+              'content-encoding': 'gzip',
+              'content-type': 'application/json',
+            },
+          ),
+        ),
+        userAgent: 'Tests/1.0',
+      );
+      final response = await api.get(remote, hosts: hosts, maxBytes: 100);
+      expect(response.bytes, List.filled(80, 65));
+      expect(response.contentType, 'application/json');
+    },
+  );
+
+  test('gzip retains both advertised and decoded byte limits', () async {
+    var calls = 0;
+    final api = OnlineHttp(
+      client: StreamingClient((_) async {
+        calls++;
+        return http.StreamedResponse(
+          Stream.value(List.filled(80, 65)),
+          200,
+          contentLength: calls == 1 ? 500 : 30,
+          headers: {'content-encoding': 'gzip'},
+        );
+      }),
+      userAgent: 'Tests/1.0',
+    );
+    for (var attempt = 0; attempt < 2; attempt++) {
+      await expectLater(
+        api.get(remote, hosts: hosts, maxBytes: 50),
+        throwsA(code('size_limit')),
+      );
+    }
+    expect(calls, 2, reason: 'Permanent size failures are not retried');
+  });
+
   test('overall request timeout bounds slow headers', () async {
     final lateResponse = Completer<http.StreamedResponse>();
     final api = OnlineHttp(
