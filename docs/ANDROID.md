@@ -184,6 +184,12 @@ Historical playback records cannot satisfy this check. Nine Python regression
 tests run in the required quality workflow. No additional permission or audio
 policy override is needed.
 
+Route publication is observed over a short bounded readiness window. All raw
+observations are retained, and a route must appear on the current unmuted alarm
+player before acceptance. Actual/unknown policy rejection, mute or override
+fails immediately; a permanently absent route also fails. Four readiness
+regressions cover these distinctions. A started player alone is insufficient.
+
 Direct Boot acceptance reacquires root after reboot because adbd's root setting
 can reset and `wait-for-device` can return while its transport is still
 restarting. Recovery retries only transient closed/offline/timeout failures,

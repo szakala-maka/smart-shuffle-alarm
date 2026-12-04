@@ -1,5 +1,24 @@
 """Interpret API37 framework diagnostics without mistaking exemptions for failures."""
 import re
+import time
+
+
+def await_audio_policy(observe, timeout=5, clock=None, pause=None):
+    """Allow route publication to settle; never retry an actual policy failure."""
+    clock = clock or time.monotonic
+    pause = pause or time.sleep
+    deadline = clock() + timeout
+    observations = []
+    while True:
+        result = observe()
+        observations.append(result)
+        muted = any("mutedState:none " not in player
+                    for player in result["activeAlarmPlayers"])
+        remaining = deadline - clock()
+        if (result["passed"] or result["rejectedDiagnostics"] or
+                not result["normalPolicy"] or muted or remaining <= 0):
+            return {**result, "attempts": len(observations), "observations": observations}
+        pause(min(.25, remaining))
 
 
 def evaluate_audio_policy(dump, logs, package, uid):
@@ -40,6 +59,7 @@ def evaluate_audio_policy(dump, logs, package, uid):
         "uid": uid,
         "normalPolicy": normal_policy,
         "activeAlarmPlayers": current,
+        "routedAlarmPlayers": audible,
         "exemptedDiagnostics": exempted,
         "rejectedDiagnostics": rejected,
     }

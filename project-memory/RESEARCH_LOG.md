@@ -1,5 +1,29 @@
 # Research Log
 
+## 2026-12-04 - Root recovery proven; locked audio route absent in first snapshot
+
+- **Emulator-tested8cc7626:** API37 job145208339006/run47380878419 passes six audio phases through reboot, then reacquires root after credentialed reboot (adbRootAttempts [2,2]), observes RUNNING_LOCKED and native generated fallback, its durable fallback event and active FGS. Cleanup verifies temporaryCredentialCleared=true and remainingPending=0, no cleanupErrors. Downloaded evidence build/qa/ci-api37-8cc7626.
+- **Actual failure:** locked-boot audio observation has started USAGE_ALARM player UID10235, mutedState:none, sampleRate16000, held focus, mHardeningOverride=0 and no rejected diagnostics, but deviceIds=[]. The verifier correctly lacks positive routing evidence. It captured only one snapshot; whether routing appears shortly later is unverified. It did not reach post-unlock custom playback. Do not equate this with a proven policy rejection or a successful full Direct Boot acceptance.
+- **Unit-tested change:**19 Python tests pass: existing15 plus4 for asynchronous observation. await_audio_policy waits a finite readiness interval only for absent current-player/routing evidence; actual/unknown rejection, mute and nondefault policy are immediately fatal, permanently missing routes still fail, and all raw snapshots/structured observations are retained. The next actual API37 run must prove routing settles; no runtime claim follows from fake-sequence tests. No native/Dart/permission changes. Issue39 created/milestoned/linked. Python compilation/actionlint/diff checks pass.
+
+## 2026-12-04 - Preserve branch on authorized squash merge
+
+- **GitHub integration-tested:** pre-merge repository audit found allow_squash_merge=true and delete_branch_on_merge=true. The requirements reserve branch deletion for explicit approval; no deletion approval exists. Changed only delete_branch_on_merge tofalse through the repository API, then re-read and verified false with squash support stilltrue. No branch was deleted, no force push occurred, and protection/checks were not weakened. Before/after selected settings retained under build/qa/merge-settings-{before,after}.json. This reversible setting keeps the authorized merge within the existing branch-preservation constraint.
+
+## 2026-12-04 - Reusable iOS release-artifact verifier validated
+
+- **Artifact inspection:** prepared build/qa/inspect_ios.py for read-only inspection of the eventual release ZIP, then ran it against retained ci-ios-41c801b. It reproduces known SHA256b4e543d03bbdce47c3c78a118ffb155ac75d560e8c9f530533602561b02a0b1c and independently checks ZIP CRCs, bundle identity/version0.1.0+1/min15, iPhoneSimulator/SDK26.5, absent top-level app signature, both ARM64/x86_64 slices of executable and native implementation, Mach-O PLATFORM_IOSSIMULATOR=7 and AlarmKit load commands in each implementation slice. Report build/qa/ios-verifier-check-41c801b.json.
+- Method: Python stdlib zipfile/plistlib/struct parses fat/thin64 Mach-O headers and bounded load commands; no Apple binary is executed. This validates the local verifier against the already retained historical artifact, not the current8cc7626 iOS job or a release. It is build output, not a source/dependency change; physical delivery remains not tested. Reuse this helper and inspect_android.py only after downloading actual tagged-release assets.
+
+## 2026-12-04 - Transport-fix head passes quality in CI
+
+- **Unit/integration-tested,8cc7626:** quality47380878412/job145208337701 completed success. Downloaded machine report build/qa/ci-quality-8cc7626 confirms144 visible successful Dart testDone events, zero skipped and done.success=true. Full job log confirms15 Python tests, no formatting changes and clean strict analysis. This verifies the root-readiness regression suite on CI, not actual Direct Boot recovery. At PR inspection the other5 required platform/device checks remained pending; head is current, ready, mergeable, no unresolved review threads, manual merge only.
+
+## 2026-12-04 - Public metadata and compiled fixture isolation audit
+
+- **GitHub integration-tested:** current repo API confirms public visibility, main default branch, MIT SPDX license, exact requested description and all9 required topics. No tag/release is inferred from this metadata.
+- **Compiled artifact inspection,7d2cc66:** aapt dump xmltree of the actual downloaded debug/release APK manifests confirms DebugAlarmFixtureReceiver exists only in debug, where its component retains android.permission.DUMP; it is absent from the unsigned release APK. Both manifests retain exact-alarm/notification/full-screen/boot/mediaPlayback permissions, native playback service and LOCKED_BOOT_COMPLETED action. Audit JSON build/qa/repository-release-manifest-audit-7d2cc66.json. This verifies packaged manifest contents, not physical-device behavior. No app, dependency, global setting or shared workload changed.
+
 ## 2026-12-04 - API37 real audio verified through reboot; root transport race fixed
 
 - **Emulator-tested,7d2cc66:** run47376901180/job145194285280 passes joined production import/native CRUD and six API37 audio observations: foreground/background/process-death/snooze/fallback/reboot. Downloaded evidence build/qa/ci-api37-7d2cc66 confirms positive current routed/unmuted USAGE_ALARM players, normal policy and recognized ALARM exemption diagnostics. This runtime validates the parser correction; physical audibility is not established.

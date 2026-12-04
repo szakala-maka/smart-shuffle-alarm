@@ -1,5 +1,15 @@
 # Progress
 
+## 2026-12-04 - Locked-user fallback observed; wait for output-route evidence
+
+- **Emulator-tested API37,8cc7626:** bounded ADB recovery succeeds before and after the credentialed reboot (2 attempts each). The user remains locked while native generated fallback rings; foreground service and fallback journal checks pass. Cleanup clears the temporary PIN and leaves zero pending alarms. API26/API36 and quality/Android pass; iOS remained pending.
+- The locked-ring audio check fails on its first snapshot because `deviceIds` is empty. The player is started/unmuted, default policy is active, focus is held and no hardening rejection is reported. This proves neither a rejected audio policy nor a valid output route. Post-unlock custom playback was not reached. Route-publication timing is an unverified hypothesis.
+- **Unit-tested:**19 helper tests pass. A short bounded observation window now waits for positive current routing while retaining every raw snapshot; actual/unknown rejection, mute or override still fails immediately, and permanently missing routing still fails. No native/Dart app source or permission changed. Issue39; full API37 runtime/cleanup remains a required gate.
+
+## 2026-12-04 - Merge branch-preservation setting verified
+
+- **GitHub integration-tested:** repository auto-deletion of merged branches was enabled. Disabled only that setting to honor the requirement that branch deletions need explicit approval, then verified squash merge remains available and auto-deletion is false. No branch deletion, force push or check/protection relaxation occurred. The current CI commit is unchanged.
+
 ## 2026-12-04 - API37 audio passes; Direct Boot ADB reconnect corrected
 
 - **Emulator-tested API37,7d2cc66:** joined import/native CRUD and six real audio observations pass: foreground, background, process death, snooze, missing-file fallback and reboot/unlock. Each audio observation confirms current routed/unmuted alarm playback with default policy. API26/API36 jobs also pass. Full API37 Direct Boot remains incomplete.

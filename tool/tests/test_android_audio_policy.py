@@ -4,7 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from android_audio_policy import evaluate_audio_policy
+from android_audio_policy import await_audio_policy, evaluate_audio_policy
 
 
 PACKAGE = "org.smartshuffle.smart_shuffle_alarm"
@@ -75,6 +75,46 @@ class AudioPolicyTest(unittest.TestCase):
 
     def test_other_package_diagnostics_do_not_reject_our_player(self):
         self.assertTrue(inspect(diagnostics=PLAYBACK.replace(PACKAGE, "another.alarm"))["passed"])
+
+    def await_sequence(self, sequence, timeout=1):
+        elapsed = [0.0]
+        calls = []
+
+        def observe():
+            result = sequence[min(len(calls), len(sequence) - 1)]
+            calls.append(result)
+            return result
+
+        def pause(seconds):
+            elapsed[0] += seconds
+
+        return await_audio_policy(observe, timeout=timeout, clock=lambda: elapsed[0], pause=pause)
+
+    def test_unrouted_started_player_must_eventually_publish_a_route(self):
+        result = self.await_sequence([inspect(PLAYER.replace("deviceIds:[2]", "deviceIds:[]")), inspect()])
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["attempts"], 2)
+        self.assertEqual(len(result["observations"]), 2)
+
+    def test_permanently_missing_route_still_fails_with_all_observations(self):
+        result = self.await_sequence([inspect(PLAYER.replace("deviceIds:[2]", "deviceIds:[]"))])
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["attempts"], 5)
+
+    def test_rejection_mute_or_policy_override_is_never_retried(self):
+        failures = [inspect(diagnostics=PLAYBACK.replace("would be muted", "muted")),
+                    inspect(PLAYER.replace("mutedState:none", "mutedState:app_ops")),
+                    inspect(override=1)]
+        for failure in failures:
+            with self.subTest(failure=failure):
+                result = self.await_sequence([failure, inspect()])
+                self.assertFalse(result["passed"])
+                self.assertEqual(result["attempts"], 1)
+
+    def test_missing_current_player_can_settle_without_using_history(self):
+        result = self.await_sequence([inspect(""), inspect()])
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["attempts"], 2)
 
 
 if __name__ == "__main__":

@@ -19,7 +19,7 @@ import time
 import xml.etree.ElementTree as ET
 import zipfile
 
-from android_audio_policy import evaluate_audio_policy
+from android_audio_policy import await_audio_policy, evaluate_audio_policy
 from android_adb_readiness import ensure_adb_root
 
 PACKAGE = "org.smartshuffle.smart_shuffle_alarm"
@@ -77,16 +77,22 @@ def check_audio_policy(phase):
         return
     # API37 can silently suppress a background player even after start() returns.
     # Retain framework evidence before each reboot clears the previous log buffer.
-    dump = shell("dumpsys", "audio")
-    logs = adb("logcat", "-d", "-v", "brief", "-s", "AudioHardening:*")
-    text = dump + "\n" + logs
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    (args.output.parent / f"audio-policy-{phase}.txt").write_text(text, encoding="utf-8")
     packages = shell("cmd", "package", "list", "packages", "--user", "0", "-U", PACKAGE)
     match = re.search(rf"^package:{re.escape(PACKAGE)} uid:(\d+)\s*$", packages, re.M)
     if not match:
         raise RuntimeError(f"Cannot identify alarm playback UID: {packages}")
-    observation = evaluate_audio_policy(dump, logs, PACKAGE, int(match.group(1)))
+    transcript = []
+
+    def observe():
+        dump = shell("dumpsys", "audio", timeout=5)
+        logs = adb("logcat", "-d", "-v", "brief", "-s", "AudioHardening:*", timeout=5)
+        transcript.append(f"Observation {len(transcript) + 1}\n{dump}\n{logs}")
+        (args.output.parent / f"audio-policy-{phase}.txt").write_text(
+            "\n\n".join(transcript), encoding="utf-8")
+        return evaluate_audio_policy(dump, logs, PACKAGE, int(match.group(1)))
+
+    observation = await_audio_policy(observe)
     check(f"API37 alarm audio has no hardening rejection ({phase})",
           observation["passed"], observation)
 
