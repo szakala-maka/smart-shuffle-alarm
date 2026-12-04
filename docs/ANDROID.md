@@ -183,3 +183,12 @@ with `state:started`, `mutedState:none`, and the default hardening policy.
 Historical playback records cannot satisfy this check. Nine Python regression
 tests run in the required quality workflow. No additional permission or audio
 policy override is needed.
+
+Direct Boot acceptance reacquires root after reboot because adbd's root setting
+can reset and `wait-for-device` can return while its transport is still
+restarting. Recovery retries only transient closed/offline/timeout failures,
+uses a finite deadline, and requires `id -u` to prove root; production-build
+denial and unknown errors remain fatal. Credential cleanup attempts the same
+bounded recovery before clearing the disposable PIN. This never runs against
+the shared local emulator. The required quality workflow also runs six transport
+regressions; real locked-user/custom-audio/cleanup evidence remains mandatory.

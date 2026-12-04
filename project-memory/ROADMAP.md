@@ -5,8 +5,8 @@
 The dependency graph and phase evidence are canonical in `docs/PROGRESS.md`.
 Implementation streams have handed off. Remaining acceptance work:
 
-1. Push final integration and pass quality, Android builds/JVM tests, iOSSDK26+ simulator build, and API26/API36 device tests on PR16. Fix actual failures; resource-interrupted tests are not passes.
-2. Inspect real emulator ring/reboot/import/fallback evidence and screenshots; add verified screenshots to README. If local disk permits, launch the CI x64 APK on the authorized shared emulator5554 without disturbing5556.
+1. Inspect corrected7d2cc66 API37 lifecycle/Direct Boot/audio evidence and remaining iOS/API26/API36 checks on PR16. Quality144 plus Python9 and Android builds already pass. Final helper/evidence commit must retain and pass all six required checks. Fix actual failures; resource-interrupted tests are not passes.
+2. Verify final-source platform reports and artifact claims. Screenshots are already included in README; the target37 app's three screens also pass fresh semantic/visual checks on shared5554. Preserve5556 and shared workloads; reboot/PIN tests run only on disposable CI devices.
 3. Squash only after required checks pass; keep main green. Finish signing documentation and tag/verify the authorized v0.1.0 prerelease/artifacts. Real IPA requires signing credentials; physical-device behavior stays explicitly not tested until hardware is available.
 4. Revisit documented finite-horizon, iOS delivery-history/OS limits and storage retention based on device evidence, without promising unavailable OS behavior.
 

@@ -30,16 +30,23 @@ def shell(*arguments):
 
 def ready(label):
     deadline = time.monotonic() + 120
+    last_error = None
     while time.monotonic() < deadline:
-        shell("uiautomator", "dump", dump_path)
-        root = ET.fromstring(shell("cat", dump_path))
-        nodes = [n for n in root.iter("node") if n.get("package") == package]
-        matches = [n for n in nodes if any(label in n.get(key, "")
-                   for key in ("text", "content-desc"))]
-        if matches:
-            return matches[0]
+        try:
+            # UIAutomator can return success without writing XML during a
+            # transition. Never accept a stale dump from the previous screen.
+            shell("rm", "-f", dump_path)
+            shell("uiautomator", "dump", dump_path)
+            root = ET.fromstring(shell("cat", dump_path))
+            nodes = [n for n in root.iter("node") if n.get("package") == package]
+            matches = [n for n in nodes if any(label in n.get(key, "")
+                       for key in ("text", "content-desc"))]
+            if matches:
+                return matches[0]
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ET.ParseError) as error:
+            last_error = error
         time.sleep(.5)
-    raise TimeoutError(f"App label did not appear: {label}")
+    raise TimeoutError(f"App label did not appear: {label}; last dump error: {last_error}")
 
 
 def tap(label):

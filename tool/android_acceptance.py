@@ -20,6 +20,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 from android_audio_policy import evaluate_audio_policy
+from android_adb_readiness import ensure_adb_root
 
 PACKAGE = "org.smartshuffle.smart_shuffle_alarm"
 PLAN_PATH = f"/data/user_de/0/{PACKAGE}/files/native_alarm_plan_v1.json"
@@ -170,15 +171,20 @@ def unlock_test_user():
     width, height = map(int, sizes[-1])
     shell("input", "swipe", width // 2, int(height * .85), width // 2, int(height * .2), 300)
     deadline = time.monotonic() + 30
+    last_error = None
     while time.monotonic() < deadline:
-        shell("uiautomator", "dump", "/data/local/tmp/smart-shuffle-qa-ui.xml", timeout=15)
-        nodes = ET.fromstring(shell("cat", "/data/local/tmp/smart-shuffle-qa-ui.xml")).iter("node")
-        if any(node.get("resource-id", "").endswith((":id/pinEntry", ":id/pin_entry"))
-               for node in nodes):
-            break
+        try:
+            shell("rm", "-f", "/data/local/tmp/smart-shuffle-qa-ui.xml")
+            shell("uiautomator", "dump", "/data/local/tmp/smart-shuffle-qa-ui.xml", timeout=15)
+            nodes = ET.fromstring(shell("cat", "/data/local/tmp/smart-shuffle-qa-ui.xml")).iter("node")
+            if any(node.get("resource-id", "").endswith((":id/pinEntry", ":id/pin_entry"))
+                   for node in nodes):
+                break
+        except (RuntimeError, subprocess.TimeoutExpired, ET.ParseError) as error:
+            last_error = error
         time.sleep(0.5)
     else:
-        raise TimeoutError("Keyguard PIN entry did not become ready")
+        raise TimeoutError(f"Keyguard PIN entry did not become ready: {last_error}")
     shell("input", "text", TEST_PIN)
     shell("input", "keyevent", "KEYCODE_ENTER")
     return await_user("RUNNING_UNLOCKED", timeout=45)
@@ -191,8 +197,8 @@ def reboot_device():
 
 def enable_ci_root():
     # adbd's service.adb.root setting need not survive a reboot.
-    adb("root")
-    adb("wait-for-device", timeout=60)
+    attempts = ensure_adb_root(adb)
+    evidence.setdefault("adbRootAttempts", []).append(attempts)
     check("Disposable AVD provides root for pre-unlock DP evidence", shell("id", "-u") == "0")
 
 
@@ -528,6 +534,10 @@ finally:
             cleanup_errors.append(f"{name}: {cleanup_error}")
 
     if credential_may_exist:
+        # A failed reboot/root request can leave adbd reconnecting. Recover this
+        # authorized disposable device before attempting credential cleanup.
+        cleanup("recover disposable transport", lambda: ensure_adb_root(adb, timeout=30))
+
         def clear_credential():
             try:
                 if user_state()[0] != "RUNNING_UNLOCKED":

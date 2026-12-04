@@ -1,5 +1,17 @@
 # Progress
 
+## 2026-12-04 - API37 audio passes; Direct Boot ADB reconnect corrected
+
+- **Emulator-tested API37,7d2cc66:** joined import/native CRUD and six real audio observations pass: foreground, background, process death, snooze, missing-file fallback and reboot/unlock. Each audio observation confirms current routed/unmuted alarm playback with default policy. API26/API36 jobs also pass. Full API37 Direct Boot remains incomplete.
+- The credentialed reboot then failed at `adb root` with connection closed. `wait-for-device` had returned before adbd's restart settled; immediate cleanup also encountered offline transport. The failed run does not prove locked playback or credential cleanup. It ran only on a disposable CI AVD.
+- **Unit-tested:**15 Python tests pass, including6 new transport cases. The new helper retries only transient closed/offline/timeout errors inside a finite deadline, proves root with `id -u`, rejects denial/unknown failures, and attempts transport recovery before credential cleanup. Keyguard/screenshot readiness also retries missing XML without accepting stale dumps. No native/Dart app source or permission policy changed; all locked-user/playback/cleanup assertions remain required. Issue38; fresh full CI is required.
+
+## 2026-12-04 - Corrected-head quality and target37 screens verified
+
+- **Unit/integration-tested:** published7d2cc66 quality run47376901213 passes144 Dart tests with zero skips,9 Python parser tests, formatting and strict analysis. Downloaded machine report and full job log inspected. Android run47376901183 also passes. Remaining iOS/API26/API36/API37 checks are still pending; API37 has reached real emulator acceptance.
+- **Emulator-tested API36, target37 app:** the screen capture initially failed on missing UIAutomator XML while direct inspection showed healthy home. The helper now retries transient dump/parse failures within its existing120-second deadline and removes only its own old XML before each attempt. Real rerun captures home, sounds and editor and returns home without saving; all3 images visually inspected. Source/min/target/package verified. No shared-emulator reboot, PIN or unrelated app changes.
+- **Release guard unit tests:**6 isolated production-script cases pass with the publication subprocess mocked; rejects mismatched tag, stable publication, missing assets and ambiguous signing, while valid signed/unsigned prerelease fixtures produce verified-tag/prerelease flags and correct SHA256 sums. No real release exists. Fixes23-37 are verified under v0.1.0; PR16 is ready for manual review/merge, with all six required checks retained.
+
 ## 2026-12-04 - API37 exemption diagnostics misclassified by acceptance
 
 - **Emulator-tested, f232319:** API26 run47372712963 passes26 checks; API36 passes42, including actual locked-user fallback, post-unlock custom playback and credential cleanup. Quality and Android build pass. iOS run47372712633 passes unsigned compilation and all five named RunnerTests; source declarations match the successful case names.
