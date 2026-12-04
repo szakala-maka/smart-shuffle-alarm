@@ -1,5 +1,11 @@
 # Research Log
 
+## 2026-12-04 - Joined private import and native consumption
+
+- Completion audit found earlier import and native delivery checks were separate; prior importer integration deleted the file before any ring. Added a joined regression rather than interpreting scheduled URI as delivery proof.
+- **Emulator integration-tested API36:** `flutter test integration_test/app_flow_test.dart -d emulator-5554 --no-pub --timeout 180s` passed52s body after47.3s build/install. Real MP3/M4A/AAC/WAV preparation, private WAV copy+collection, exact schedule at minute boundary, native event `type=ring` with soundUri equal imported.uri, service.dismiss clearing active state and history containing imported sound ID. Then reschedules same definition with a new future time and verifies edit/deleted-file fallback/delete. Cleanup dismisses and removes pending schedule before files. Log build/qa/device-import-ring.log.
+- Three-minute test timeout covers next safe minute; trigger derived from now+75s gives15-75s publication margin. No production code/dependencies changed. Scoped integration analysis, formatting and actionlint passed.
+
 ## 2026-12-04 - Expanded API36 acceptance, codecs and inspected artifacts
 
 - **Emulator-tested API36:** latest production x64 APK SHA2568D3EAC258DA5FB966AD7D03733CF73EC61F6E04185744E629FBB5B1FCBC2C8F3 passed28/28 checks in `python tool/android_acceptance.py --serial emulator-5554 --apk <task-apk> --output build/qa/local-android-final.json`. Verified DP capability/status, exact/notification revocation/regrant, foreground/background ring, stopped-package suppression, process-kill ring/FGS, snooze timing/activation2, disabled one-shot snooze retention, dismiss and missing-file fallback. Result passed, no cleanupErrors, remainingPending0. Earlier readiness/ANR failures are superseded by this later executed pass, not erased.

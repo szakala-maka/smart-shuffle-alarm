@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-04 - Imported private audio rings natively
+
+- **Emulator integration-tested API36:** the joined importer/native test passed: production MP3/M4A/AAC/WAV decode preparation, private WAV copy, collection assignment, native exact schedule at the next safe minute, actual `ring` event matching the imported file URI, dismissal, actual history replay, then edit/deleted-file fallback/deletion. Command: `flutter test integration_test/app_flow_test.dart -d emulator-5554 --no-pub --timeout 180s`; test body52s after build/install. Log: build/qa/device-import-ring.log.
+- The test observes native playback rather than accepting a scheduled URI as proof. Its three-minute bound accounts for minute-precision recurrence; native events are polled until a bounded deadline and cleanup dismisses playback before removing files.
+- Existing latest-head quality run47344158956 passed. Actual reboot/locked-boot device CI and macOS compile/native/simulator gates still required; no release or merge yet.
+
 ## 2026-12-04 - Latest Android acceptance passes
 
 - **Emulator-tested API36:** latest APK (SHA2568D3EAC258DA5FB966AD7D03733CF73EC61F6E04185744E629FBB5B1FCBC2C8F3) passed all28 expanded native checks on5554, including exact/notification revocation and grant, foreground/background delivery, true force-stop suppression, process death, native FGS, snooze/second activation, disabled one-shot snooze retention, dismiss and missing-file fallback. Result passed; zero pending entries and no cleanup errors. Earlier ANR-obstructed attempts remain failures; this later executed run supersedes them.

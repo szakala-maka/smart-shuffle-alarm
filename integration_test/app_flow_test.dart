@@ -72,7 +72,9 @@ void main() {
             soundIds: [imported.id],
           ),
         );
-        final future = DateTime.now().toUtc().add(const Duration(minutes: 10));
+        // Planner recurrence has minute precision. Rounding now+75 seconds down
+        // gives native publication at least 15 seconds and at most 75 seconds.
+        final future = DateTime.now().toUtc().add(const Duration(seconds: 75));
         var alarm = Alarm(
           id: 'device-flow',
           label: 'Device import',
@@ -95,7 +97,50 @@ void main() {
           (e) => e['alarmId'] == alarm.id,
         );
         expect((scheduled['soundUris'] as List).first, imported.uri);
-        alarm = alarm.copyWith(label: 'Edited on device');
+        final deadline = DateTime.now().add(const Duration(seconds: 100));
+        Map<String, dynamic>? observedRing;
+        while (DateTime.now().isBefore(deadline)) {
+          final events = await platform.events();
+          final rings = events.where(
+            (event) =>
+                event['type'] == 'ring' &&
+                event['alarmId'] == alarm.id &&
+                event['soundUri'] == imported.uri,
+          );
+          if (rings.isNotEmpty) {
+            observedRing = rings.last;
+            break;
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+        }
+        expect(
+          observedRing,
+          isNotNull,
+          reason: 'Actual private imported WAV playback',
+        );
+        final dismissed = await service.dismiss(alarm.id);
+        expect(dismissed.activeEntry, isNull);
+        expect(
+          dismissed.history[alarm.id]!.records.any(
+            (r) => r.soundId == imported.id,
+          ),
+          isTrue,
+        );
+        // The consumed one-shot is disabled. Publish a new future time before
+        // exercising edits and deleted-file fallback for the same definition.
+        final editedTime = DateTime.now().toUtc().add(
+          const Duration(minutes: 10),
+        );
+        alarm = alarm.copyWith(
+          label: 'Edited on device',
+          recurrence: AlarmRecurrence(
+            hour: editedTime.hour,
+            minute: editedTime.minute,
+            timeZone: 'UTC',
+            weekdays: [],
+            oneShotDate: editedTime,
+          ),
+        );
         expect(
           (await service.saveAlarm(alarm)).alarms.single.label,
           'Edited on device',
@@ -115,11 +160,13 @@ void main() {
         expect(deleted.alarms, isEmpty);
         expect(deleted.pendingEntries, isEmpty);
       } finally {
+        await platform.dismiss('device-flow');
         await platform.schedule(entries: [], alarms: []);
         await service.dispose();
         await database.close();
         await directory.delete(recursive: true);
       }
     },
+    timeout: const Timeout(Duration(minutes: 3)),
   );
 }

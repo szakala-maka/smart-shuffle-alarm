@@ -240,3 +240,9 @@ passed. Production just_audio prepared self-authored MP3, M4A, AAC and bundled W
 private copies. The same test exercises collection assignment, alarm CRUD/native
 reconciliation and deleted-file fallback. This does not automate the real picker
 UI or prove every frame of every possible imported stream is decodable.
+
+The later joined API36 run (`--timeout 180s`, build/qa/device-import-ring.log)
+passed actual native playback of the private imported WAV: exact URI observed
+in a durable ring event, then dismiss and committed history verified before
+edit/deleted-file fallback/deletion. This closes the difference between decoder
+preparation and native ring-time consumption of that imported file.

@@ -18,7 +18,7 @@ commands are in [Progress](PROGRESS.md) and the platform guides.
 | Boot/update/time/timezone/DST reconciliation | 11 JVM timeline tests, 7 revision tests, domain recurrence tests; receivers registered | Actual reboot and locked-boot CI acceptance still required |
 | Direct Boot and safe legacy migration | Native compilation and 15 storage/2 audio-policy JVM tests pass; DP status verified on API36 | Actual API36 playback while user remains locked, then custom audio after unlock |
 | Bundled original sounds, missing-file fallback | Sound licenses recorded; metadata checked; API36 actual missing-primary fallback passes | No physical-device audio claim |
-| MP3/WAV/M4A/AAC private import, decode validation | Production importer implements bounded copy/preparation/cleanup; WAV device preparation previously passed | API36 production decoder/private-copy integration passed all four formats |
+| MP3/WAV/M4A/AAC private import, decode validation | API36 production importer prepares all four formats; private imported WAV actually rings, dismisses and replays into history | Latest CI run of the joined import/native ring regression |
 | Collections, preview, weights and history UI | Host collection CRUD, weight validation and actual-only history tests pass; preview uses just_audio | Physical preview/output behavior not tested |
 | Six shuffle modes and six frequencies | 51 domain tests; 20 native selection tests; actual API36 activation counters pass | Finite horizons and schedule-time smart recency remain documented limits |
 | Projected plans separate from actual events | Host replay/outbox/conflict/fallback regressions; native revision and retained-state tests | Native device concurrency beyond exercised scenarios remains a limit |
