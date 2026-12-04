@@ -3,7 +3,17 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      direct_boot:
+        description: Also test Direct Boot on API26 (always tested on disposable API36 AVDs)
+        type: boolean
+        default: false
   workflow_call:
+    inputs:
+      direct_boot:
+        description: Also enable temporary-PIN Direct Boot acceptance on disposable API26 AVDs
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -31,6 +41,10 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get --enforce-lockfile
+      - name: Keep app and integration debug signing consistent
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/smart-shuffle-debug.jks" -alias androiddebugkey -storepass android -keypass android -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 3650 -noprompt
+          echo "ANDROID_DEBUG_KEYSTORE_PATH=$RUNNER_TEMP/smart-shuffle-debug.jks" >> "$GITHUB_ENV"
       - run: flutter build apk --debug --target-platform android-x64
       - run: cp build/app/outputs/flutter-apk/app-debug.apk 'build/smart-shuffle-alarm-android-x64-debug-0.1.0+1.apk'
       - name: Enable KVM for this disposable runner
@@ -48,7 +62,9 @@ jobs:
             if [ '${{ matrix.api }}' -ge 33 ]; then adb shell pm grant org.smartshuffle.smart_shuffle_alarm android.permission.POST_NOTIFICATIONS; fi
             if [ '${{ matrix.api }}' -ge 31 ]; then adb shell appops set org.smartshuffle.smart_shuffle_alarm SCHEDULE_EXACT_ALARM allow; fi
             flutter test integration_test/app_flow_test.dart -d emulator-5554 --no-pub --timeout 120s
-            python3 tool/android_acceptance.py --serial emulator-5554 --apk 'build/smart-shuffle-alarm-android-x64-debug-0.1.0+1.apk' --reboot
+            direct_boot_args=''
+            if [ '${{ matrix.api }}' -ge 36 ] || [ '${{ inputs.direct_boot }}' = 'true' ]; then direct_boot_args='--direct-boot'; fi
+            python3 tool/android_acceptance.py --serial emulator-5554 --apk 'build/smart-shuffle-alarm-android-x64-debug-0.1.0+1.apk' --reboot --disposable-ci $direct_boot_args
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

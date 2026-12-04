@@ -10,11 +10,14 @@ class DebugAlarmFixtureReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         try {
             require(intent.action == "org.smartshuffle.smart_shuffle_alarm.QA")
+            var scheduleStatus: Map<String, Any?>? = null
             when (intent.getStringExtra("command")) {
                 "schedule" -> {
                     val payload = JSONObject(intent.getStringExtra("payload") ?: error("payload required"))
-                    AlarmEngine.schedule(context, codecValue(payload) as Map<*, *>)
-                    if (AlarmEngine.active(context) != null) AlarmReceiver.startPlayback(context)
+                    scheduleStatus = AlarmEngine.schedule(context, codecValue(payload) as Map<*, *>)
+                    if (scheduleStatus["scheduleConflict"] != true && AlarmEngine.active(context) != null) {
+                        AlarmReceiver.startPlayback(context)
+                    }
                 }
                 "snooze", "dismiss" -> {
                     AlarmEngine.action(context, intent.getStringExtra("alarmId") ?: error("alarmId required"),
@@ -27,7 +30,7 @@ class DebugAlarmFixtureReceiver : BroadcastReceiver() {
                 else -> error("Unknown command")
             }
             resultCode = 1
-            resultData = JSONObject(AlarmEngine.status(context)).toString()
+            resultData = JSONObject(scheduleStatus ?: AlarmEngine.status(context)).toString()
         } catch (error: Exception) {
             resultCode = 0
             resultData = "${error.javaClass.simpleName}: ${error.message}"

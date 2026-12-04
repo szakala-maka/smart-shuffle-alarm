@@ -27,7 +27,8 @@ class AlarmReceiver : BroadcastReceiver() {
                 else -> {
                     val active = AlarmEngine.reconcile(context, intent.action ?: "system")
                     if (active) {
-                        // Android 15+ forbids mediaPlayback FGS launches directly from BOOT_COMPLETED.
+                        // Keep both locked/unlocked boot reconciliation away from a direct FGS
+                        // launch: Android 15+ restricts BOOT_COMPLETED mediaPlayback starts.
                         // Restore through a real exact alarm callback, which is an FGS start exemption.
                         val operation = PendingIntent.getBroadcast(context, 1,
                             Intent(context, AlarmReceiver::class.java).setAction(AlarmEngine.ACTION_FIRE)

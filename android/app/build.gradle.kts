@@ -34,6 +34,17 @@ android {
     val hasReleaseSigning = listOf(signingStore, signingStorePassword, signingAlias,
         signingKeyPassword).all { !it.isNullOrBlank() }
     signingConfigs {
+        // CI installs both the app and integration target on one emulator.
+        // Pin their debug identity to a job-owned file even if tooling changes
+        // its Android user-home directory between those builds.
+        System.getenv("ANDROID_DEBUG_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }?.let { debugStore ->
+            getByName("debug") {
+                storeFile = file(debugStore)
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
         if (hasReleaseSigning) {
             create("production") {
                 storeFile = file(signingStore!!)

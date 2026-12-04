@@ -5,6 +5,7 @@ import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.Instant
+import java.time.ZoneId
 
 class NativeSelectionProgramTest {
     private val morning = Instant.parse("2026-12-04T08:00:00Z").toEpochMilli()
@@ -203,5 +204,55 @@ class NativeSelectionProgramTest {
         NativeSelectionProgram.recordPlayback(entry, runtime, "native-fallback://self-made")
         assertEquals("native-fallback", entry.getString("actualSoundId"))
         assertEquals("b", runtime.getJSONObject("state").getString("currentSoundId"))
+    }
+
+    @Test fun localDailyPolicyUsesCurrentDeviceDateWhileExplicitZoneStaysFixed() {
+        val before = Instant.parse("2026-12-04T21:30:00Z").toEpochMilli()
+        val after = Instant.parse("2026-12-04T22:30:00Z").toEpochMilli()
+        for (policy in listOf("local", "system", "Europe/Bucharest")) {
+            val program = NativeReliabilityFixtures.program("day", daily = true)
+            val definition = JSONObject().put("recurrence", NativeReliabilityFixtures.recurrence(policy))
+            NativeAlarmTimeline.applyProgramPolicy(program, definition)
+            NativeSelectionProgram.validate(program)
+            val runtime = NativeSelectionProgram.initialize(program)
+            NativeSelectionProgram.advance(runtime, "ring", before, ZoneId.of("Europe/Bucharest"))
+            val next = NativeSelectionProgram.advance(runtime, "snooze", after, ZoneId.of("Europe/London"))
+            assertEquals(if (policy == "Europe/Bucharest") "b" else "a", next.getString("selectedSoundId"))
+            assertEquals(if (policy == "Europe/Bucharest") "2026-12-5" else "2026-12-4",
+                next.getJSONObject("shuffleState").getString("lastDayKey"))
+            assertEquals(2L, next.getLong("activation"))
+        }
+    }
+
+    @Test fun latePlaybackEventSeparatesActualConsumptionFromNewerRetainedManualState() {
+        val runtime = runtime("manual")
+        step(runtime, "ring")
+        val entry = JSONObject()
+        NativeSelectionProgram.attach(entry, runtime)
+        step(runtime, "manual")
+        NativeSelectionProgram.recordPlayback(entry, runtime, "native-fallback://self-made")
+        val event = JSONObject().put("shuffleState", entry.getJSONObject("shuffleState").copyJson())
+            .put("actualSoundId", entry.getString("actualSoundId"))
+        NativeSelectionProgram.attachRetainedState(event, runtime)
+        assertEquals("native-fallback", event.getJSONObject("shuffleState").getString("currentSoundId"))
+        assertEquals("b", event.getJSONObject("retainedShuffleState").getString("currentSoundId"))
+        step(runtime, "manual")
+        assertEquals("b", event.getJSONObject("retainedShuffleState").getString("currentSoundId"))
+        assertEquals("c", runtime.getJSONObject("state").getString("currentSoundId"))
+    }
+
+    @Test fun oldPlaybackEventRetainsNewProgramStateAfterReplacement() {
+        val old = runtime("ring")
+        step(old, "ring")
+        val entry = JSONObject()
+        NativeSelectionProgram.attach(entry, old)
+        val replacement = runtime("manual", initial = "c", activations = 6)
+        replacement.getJSONObject("program").put("id", "replacement")
+        NativeSelectionProgram.recordPlayback(entry, replacement, "file:///b.wav")
+        val event = JSONObject()
+        NativeSelectionProgram.attachRetainedState(event, replacement)
+        assertEquals("b", entry.getString("actualSoundId"))
+        assertEquals("c", event.getJSONObject("retainedShuffleState").getString("currentSoundId"))
+        assertEquals(6L, event.getJSONObject("retainedShuffleState").getLong("activations"))
     }
 }

@@ -20,6 +20,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.UserManager
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.util.Log
@@ -33,6 +34,7 @@ import kotlin.math.sin
 
 /** Ring-time audio is native, looping and on USAGE_ALARM, with no network dependency. */
 class AlarmPlaybackService : Service() {
+    private val deviceProtectedContext by lazy { applicationContext.createDeviceProtectedStorageContext() }
     private val handler = Handler(Looper.getMainLooper())
     private var player: MediaPlayer? = null
     private var currentId: String? = null
@@ -147,8 +149,13 @@ class AlarmPlaybackService : Service() {
             vibrator = device
             device.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 650, 400, 650, 1000), 0))
         }
-        candidates = AlarmEngine.soundCandidates(this, entry) + listOf(
-            "native-fallback://self-made", RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM).toString())
+        val unlocked = getSystemService(UserManager::class.java).isUserUnlocked
+        candidates = NativeRingAudioPolicy.availableCandidates(
+            AlarmEngine.soundCandidates(this, entry), unlocked, packageName) +
+            listOf("native-fallback://self-made") +
+            // The default ringtone may resolve through an OEM/provider backed by CE storage.
+            (if (unlocked) listOf(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM).toString())
+            else emptyList())
         candidateIndex = 0
         tryNext(generation)
     }
@@ -178,7 +185,9 @@ class AlarmPlaybackService : Service() {
                     val assetPath = Uri.decode(uri.removePrefix("flutter-asset://").removePrefix("asset://")
                         .trimStart('/').removePrefix("flutter_assets/"))
                     // Copy because compressed Flutter assets do not expose an AssetFileDescriptor.
-                    val target = File(cacheDir, "alarm-asset-${assetPath.hashCode()}.audio")
+                    // APK assets are available during Direct Boot; keep their transient decode
+                    // copy in the same DP cache as the generated fallback.
+                    val target = File(deviceProtectedContext.cacheDir, "alarm-asset-${assetPath.hashCode()}.audio")
                     val input = runCatching { assets.open("flutter_assets/$assetPath") }
                         .getOrElse { assets.open("flutter_assets/assets/$assetPath") }
                     input.use {
@@ -222,7 +231,9 @@ class AlarmPlaybackService : Service() {
 
     /** Self-authored PCM WAV synthesized deterministically; never depends on OEM ringtone storage. */
     private fun fallbackTone(): File {
-        val tone = File(filesDir, "self_made_native_alarm_v1.wav")
+        // The generated fallback must remain playable before the first unlock. Imported audio
+        // stays in credential-protected storage and is allowed to fail over to this file.
+        val tone = File(deviceProtectedContext.cacheDir, "self_made_native_alarm_v1.wav")
         if (tone.exists() && tone.length() == 44L + 16_000 * 2 * 2) return tone
         val sampleRate = 16_000
         val samples = sampleRate * 2

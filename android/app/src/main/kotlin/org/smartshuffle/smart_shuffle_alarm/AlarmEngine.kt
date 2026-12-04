@@ -14,9 +14,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.ZoneId
-import java.time.ZonedDateTime
 import java.util.UUID
 
 /** All state transitions are serialized in this process and committed before OS side effects. */
@@ -27,8 +25,6 @@ internal object AlarmEngine {
     const val ACTION_DISMISS = "org.smartshuffle.alarm.DISMISS"
     const val ACTION_REFRESH = "org.smartshuffle.alarm.REFRESH"
     const val NOTIFICATION_CHANNEL = "ringing_alarms_v1"
-    private const val HORIZON = 14
-    private const val LATE_TOLERANCE_MS = 60_000L
 
     private fun store(context: Context) = NativePlanStore(context.applicationContext)
     private fun manager(context: Context) = context.getSystemService(AlarmManager::class.java)
@@ -38,62 +34,69 @@ internal object AlarmEngine {
 
     @Synchronized
     fun schedule(context: Context, arguments: Map<*, *>): Map<String, Any?> {
-        require(arguments["entries"] is List<*> && arguments["alarms"] is List<*>) {
-            "schedule requires entries and alarms arrays (complete snapshot including disabled definitions)"
-        }
-        val supplied = (arguments["entries"] as List<*>).map {
-            normalizeEntry(JSONObject(it as? Map<*, *> ?: error("Invalid entry")))
-        }
-        require(supplied.map(::key).distinct().size == supplied.size) { "Duplicate occurrence id" }
-        val alarms = (arguments["alarms"] as List<*>).map {
-            val definition = JSONObject(it as? Map<*, *> ?: error("Invalid alarm definition"))
-            val alarmId = definition.optString("id").ifBlank { definition.optString("alarmId") }
-            require(alarmId.isNotBlank()) { "Alarm definition requires id" }
-            val template = supplied.firstOrNull { entry -> id(entry) == alarmId }?.copyJson()
-                ?: definition.copyJson().put("id", "template:$alarmId").put("alarmId", alarmId)
-                    .put("fireAtMs", now())
-            // Definitions may override recurrence/settings; entry values are already resolved.
-            for (field in listOf("recurrence", "label", "soundUris", "snoozeMinutes", "vibration", "snoozeSoundUris", "selectionProgram")) {
-                if (definition.has(field)) template.put(field, definition.get(field))
-            }
-            definition.put("id", alarmId).put("template", normalizeEntry(template))
-        }
-        require(alarms.map { it.getString("id") }.distinct().size == alarms.size) { "Duplicate alarm id" }
-        val defined = alarms.map { it.getString("id") }.toSet()
-        val enabled = alarms.filter { it.optBoolean("enabled", true) }.map { it.getString("id") }.toSet()
-        require(supplied.all { id(it) in enabled }) { "Every entry requires an enabled alarm definition" }
         val state = store(context).read()
-        // Persist one program per alarm, rather than duplicating the full tape
-        // in every pending occurrence. Unchanged reconciliation keeps counters.
-        val previousPrograms = state.optJSONObject("programs") ?: JSONObject()
-        val programs = JSONObject()
-        for (definition in alarms) {
-            val alarmId = definition.getString("id")
-            val template = definition.getJSONObject("template")
-            val incoming = template.optJSONObject("selectionProgram")
-            val previous = previousPrograms.optJSONObject(alarmId)
-            if (incoming != null) {
-                programs.put(alarmId, NativeSelectionProgram.reconcile(previous, incoming))
-            } else if (previous != null && !definition.optBoolean("enabled", true)) {
-                // Disabled consumed one-shots may still have native snoozes.
-                programs.put(alarmId, previous)
+        val accepted = NativeStateRevision.publish(state, arguments) {
+            require(arguments["entries"] is List<*> && arguments["alarms"] is List<*>) {
+                "schedule requires entries and alarms arrays (complete snapshot including disabled definitions)"
             }
-            definition.remove("selectionProgram")
-            template.remove("selectionProgram")
+            val supplied = (arguments["entries"] as List<*>).map {
+                normalizeEntry(JSONObject(it as? Map<*, *> ?: error("Invalid entry")))
+            }
+            require(supplied.map(::key).distinct().size == supplied.size) { "Duplicate occurrence id" }
+            val alarms = (arguments["alarms"] as List<*>).map {
+                val definition = JSONObject(it as? Map<*, *> ?: error("Invalid alarm definition"))
+                val alarmId = definition.optString("id").ifBlank { definition.optString("alarmId") }
+                require(alarmId.isNotBlank()) { "Alarm definition requires id" }
+                val template = supplied.firstOrNull { entry -> id(entry) == alarmId }?.copyJson()
+                    ?: definition.copyJson().put("id", "template:$alarmId").put("alarmId", alarmId)
+                        .put("fireAtMs", now())
+                // Definitions retain the authoritative recurrence/timezone policy.
+                for (field in listOf("recurrence", "label", "soundUris", "snoozeMinutes", "vibration", "snoozeSoundUris", "selectionProgram")) {
+                    if (definition.has(field)) template.put(field, definition.get(field))
+                }
+                NativeAlarmTimeline.applyDefinition(template, definition)
+                definition.put("id", alarmId).put("template", normalizeEntry(template))
+            }
+            require(alarms.map { it.getString("id") }.distinct().size == alarms.size) { "Duplicate alarm id" }
+            val defined = alarms.map { it.getString("id") }.toSet()
+            val enabled = alarms.filter { it.optBoolean("enabled", true) }.map { it.getString("id") }.toSet()
+            require(supplied.all { id(it) in enabled }) { "Every entry requires an enabled alarm definition" }
+            NativeAlarmTimeline.migrateConsumedDays(state)
+            // Persist one program per alarm, rather than duplicating the full tape
+            // in every pending occurrence. Unchanged reconciliation keeps counters.
+            val previousPrograms = state.optJSONObject("programs") ?: JSONObject()
+            val programs = JSONObject()
+            for (definition in alarms) {
+                val alarmId = definition.getString("id")
+                val template = definition.getJSONObject("template")
+                val incoming = template.optJSONObject("selectionProgram")
+                val previous = previousPrograms.optJSONObject(alarmId)
+                if (incoming != null) {
+                    NativeAlarmTimeline.applyProgramPolicy(incoming, definition)
+                    programs.put(alarmId, NativeSelectionProgram.reconcile(previous, incoming))
+                } else if (previous != null && !definition.optBoolean("enabled", true)) {
+                    // Disabled consumed one-shots may still have native snoozes.
+                    programs.put(alarmId, previous)
+                }
+                definition.remove("selectionProgram")
+                template.remove("selectionProgram")
+            }
+            for (entry in supplied) {
+                entry.remove("selectionProgram")
+                NativeAlarmTimeline.applyDefinition(entry, alarms.first { it.getString("id") == id(entry) })
+            }
+            state.put("programs", programs)
+            // A Dart refresh must not overwrite an in-flight native snooze or restart an active occurrence.
+            val snoozes = state.array("pending").objects()
+                .filter { it.optBoolean("isSnooze") && id(it) in defined }
+            val regular = supplied.filter {
+                !it.optBoolean("isSnooze") && !NativeAlarmTimeline.isProtected(state, it)
+            }.groupBy(::id).values.flatMap { entries -> entries.sortedBy { it.getLong("fireAtMs") }.take(NativeAlarmTimeline.HORIZON) }
+            state.put("pending", jsonArray(regular + snoozes)).put("alarms", jsonArray(alarms))
+            maintain(state, "schedule")
         }
-        for (entry in supplied) entry.remove("selectionProgram")
-        state.put("programs", programs)
-        val consumed = state.array("consumed").strings().toSet()
-        val activeIds = state.array("active").objects().map(::key).toSet()
-        // A Dart refresh must not overwrite an in-flight native snooze or restart an active occurrence.
-        val snoozes = state.array("pending").objects()
-            .filter { it.optBoolean("isSnooze") && id(it) in defined }
-        val regular = supplied.filter {
-            key(it) !in consumed && key(it) !in activeIds && !it.optBoolean("isSnooze")
-        }.groupBy(::id).values.flatMap { entries -> entries.sortedBy { it.getLong("fireAtMs") }.take(HORIZON) }
-        state.put("pending", jsonArray(regular + snoozes)).put("alarms", jsonArray(alarms))
-        maintain(state, "schedule")
-        store(context).write(state)
+        if (!accepted) return status(context) + ("scheduleConflict" to true)
+        store(context).write(state, allowEmptyLockedPlan = true)
         arm(context, state, force = false)
         return status(context)
     }
@@ -133,42 +136,7 @@ internal object AlarmEngine {
         return entry
     }
 
-    private fun zone(recurrence: JSONObject): ZoneId {
-        val name = recurrence.optString("timeZone", "local")
-        return if (name.isBlank() || name == "local" || name == "system") ZoneId.systemDefault()
-        else ZoneId.of(name)
-    }
-
-    private fun nextAfter(template: JSONObject, afterMs: Long): Long? {
-        val recurrence = template.optJSONObject("recurrence") ?: return null
-        val oneShot = recurrence.optString("oneShotDate").takeIf { it.isNotBlank() && it != "null" }
-        if (oneShot != null) {
-            val candidate = resolveLocal(LocalDate.parse(oneShot.take(10)), recurrence)
-            return candidate.takeIf { it > afterMs }
-        }
-        val weekdays = (0 until recurrence.array("weekdays").length())
-            .map { recurrence.array("weekdays").getInt(it) }.toSet()
-        if (weekdays.isEmpty()) return null // one-shot, never silently make it daily
-        val zone = zone(recurrence)
-        val date = Instant.ofEpochMilli(afterMs).atZone(zone).toLocalDate()
-        for (day in 0L..8L) {
-            val candidateDate = date.plusDays(day)
-            if (candidateDate.dayOfWeek.value !in weekdays) continue
-            val candidate = resolveLocal(candidateDate, recurrence)
-            if (candidate > afterMs) return candidate
-        }
-        return null
-    }
-
-    /** Match Dart: first valid local minute after a DST gap, earlier instant for an overlap. */
-    private fun resolveLocal(date: LocalDate, recurrence: JSONObject): Long {
-        val zone = zone(recurrence)
-        val local = date.atTime(LocalTime.of(recurrence.getInt("hour"), recurrence.getInt("minute")))
-        val offsets = zone.rules.getValidOffsets(local)
-        val resolved = if (offsets.isEmpty()) zone.rules.getTransition(local).dateTimeAfter.atZone(zone)
-        else ZonedDateTime.ofLocal(local, zone, offsets.first())
-        return resolved.toInstant().toEpochMilli()
-    }
+    private fun zone(recurrence: JSONObject): ZoneId = NativeAlarmTimeline.zone(recurrence)
 
     private fun addEvent(state: JSONObject, entry: JSONObject, type: String, uri: String? = null) {
         val event = JSONObject().put("id", UUID.randomUUID().toString())
@@ -177,6 +145,9 @@ internal object AlarmEngine {
             .put("isSnooze", entry.optBoolean("isSnooze", false))
             .put("snoozeCursor", entry.optInt("snoozeCursor", 0))
         if (uri != null) event.put("soundUri", uri)
+        if (type == "ring" || type == "fallback") {
+            NativeSelectionProgram.attachRetainedState(event, state.optJSONObject("programs")?.optJSONObject(id(entry)))
+        }
         for (name in listOf("programId", "programIndex", "programCursor", "activation",
             "selectedSoundId", "actualSoundId", "shuffleState", "programExhausted", "selectionDayKey")) {
             if (entry.has(name)) event.put(name, entry.get(name))
@@ -184,65 +155,20 @@ internal object AlarmEngine {
         state.array("events").put(event).also { state.put("events", it) }
     }
 
-    private fun consume(state: JSONObject, entry: JSONObject) {
-        val consumed = state.array("consumed").strings().toMutableList()
-        if (key(entry) !in consumed) consumed.add(key(entry))
-        state.put("consumed", jsonArray(consumed.takeLast(2048)))
-    }
+    private fun consume(state: JSONObject, entry: JSONObject) = NativeAlarmTimeline.consume(state, entry)
 
     private fun maintain(state: JSONObject, reason: String) {
-        val time = now()
-        val active = state.array("active").objects().toMutableList()
-        val pending = state.array("pending").objects().toMutableList()
-        if (reason == Intent.ACTION_TIMEZONE_CHANGED) {
-            for (entry in pending.filter { !it.optBoolean("isSnooze") }) {
-                val recurrence = entry.optJSONObject("recurrence") ?: continue
-                val date = entry.optString("localDate").takeIf { it.isNotBlank() } ?: continue
-                entry.put("fireAtMs", resolveLocal(LocalDate.parse(date), recurrence))
-            }
+        NativeAlarmTimeline.maintain(state, reason, now(), ZoneId.systemDefault()) { entry ->
+            addEvent(state, entry, "missed")
         }
-        for (entry in pending.filter { it.getLong("fireAtMs") <= time }) {
-            pending.remove(entry)
-            consume(state, entry)
-            if (time - entry.getLong("fireAtMs") <= LATE_TOLERANCE_MS) {
-                if (active.none { key(it) == key(entry) }) active.add(entry)
-            } else addEvent(state, entry, "missed")
-        }
-        for (definition in state.array("alarms").objects().filter { it.optBoolean("enabled", true) }) {
-            val alarmId = definition.getString("id")
-            val regular = pending.filter { id(it) == alarmId && !it.optBoolean("isSnooze") }
-                .sortedBy { it.getLong("fireAtMs") }.toMutableList()
-            // Timing extends independently from the action-indexed selection program.
-            val template = regular.lastOrNull() ?: definition.getJSONObject("template")
-            var after = maxOf(time, regular.lastOrNull()?.getLong("fireAtMs") ?: time,
-                active.filter { id(it) == alarmId }.maxOfOrNull { it.getLong("fireAtMs") } ?: time)
-            while (regular.size < HORIZON) {
-                val fireAt = nextAfter(template, after) ?: break
-                val entry = template.copyJson().put("id", "native:$alarmId:$fireAt")
-                    .put("fireAtMs", fireAt).put("nativeExtended", true)
-                    .put("isSnooze", false).put("snoozeCursor", 0)
-                entry.remove("originId")
-                entry.remove("ringLogged")
-                entry.remove("playedUri")
-                entry.remove("selectionApplied")
-                clearSelectionSnapshot(entry)
-                entry.put("localDate", Instant.ofEpochMilli(fireAt)
-                    .atZone(zone(entry.getJSONObject("recurrence"))).toLocalDate().toString())
-                if (key(entry) !in state.array("consumed").strings() && active.none { key(it) == key(entry) }) {
-                    regular.add(entry)
-                    pending.add(entry)
-                }
-                after = fireAt
-            }
-        }
-        state.put("pending", jsonArray(pending.sortedBy { it.getLong("fireAtMs") }))
-            .put("active", jsonArray(active))
     }
 
     @Synchronized
     fun reconcile(context: Context, reason: String, force: Boolean = true): Boolean {
         val state = store(context).read()
+        val before = NativeStateRevision.snapshot(state)
         maintain(state, reason)
+        NativeStateRevision.advanceIfChanged(state, before)
         store(context).write(state)
         arm(context, state, force)
         return state.array("active").length() > 0
@@ -251,6 +177,7 @@ internal object AlarmEngine {
     @Synchronized
     fun fire(context: Context, alarmId: String, occurrenceId: String): Boolean {
         val state = store(context).read()
+        val before = NativeStateRevision.snapshot(state)
         val pending = state.array("pending").objects().toMutableList()
         val entry = pending.firstOrNull { id(it) == alarmId && key(it) == occurrenceId }
             ?: return state.array("active").length() > 0
@@ -265,6 +192,7 @@ internal object AlarmEngine {
         active.add(entry)
         state.put("pending", jsonArray(pending)).put("active", jsonArray(active))
         maintain(state, "fire")
+        NativeStateRevision.advanceIfChanged(state, before)
         store(context).write(state)
         arm(context, state, force = false)
         return true
@@ -273,6 +201,7 @@ internal object AlarmEngine {
     @Synchronized
     fun action(context: Context, alarmId: String, snooze: Boolean): Boolean {
         val state = store(context).read()
+        val before = NativeStateRevision.snapshot(state)
         val active = state.array("active").objects().toMutableList()
         val entry = active.firstOrNull { id(it) == alarmId } ?: return false
         val minutes = entry.nullableInt("snoozeMinutes")
@@ -291,6 +220,7 @@ internal object AlarmEngine {
             next.remove("ringLogged")
             next.remove("playedUri")
             next.remove("selectionApplied")
+            next.remove("fallbackLoggedUri")
             clearSelectionSnapshot(next)
             state.array("pending").put(next).also { state.put("pending", it) }
         }
@@ -301,6 +231,7 @@ internal object AlarmEngine {
         addEvent(state, entry, if (snooze) "snooze" else "dismiss", entry.optString("playedUri").ifBlank { null })
         state.put("active", jsonArray(active))
         maintain(state, "action")
+        NativeStateRevision.advanceIfChanged(state, before)
         store(context).write(state)
         arm(context, state, force = false)
         return true
@@ -313,6 +244,7 @@ internal object AlarmEngine {
     @Synchronized
     fun playbackEntry(context: Context): JSONObject? {
         val state = store(context).read()
+        val before = NativeStateRevision.snapshot(state)
         val entry = state.array("active").optJSONObject(0) ?: return null
         if (!entry.optBoolean("selectionApplied")) {
             state.optJSONObject("programs")?.optJSONObject(id(entry))?.let { runtime ->
@@ -320,24 +252,24 @@ internal object AlarmEngine {
                 NativeSelectionProgram.attach(entry, runtime)
             }
             entry.put("selectionApplied", true)
+            NativeStateRevision.advanceIfChanged(state, before)
             store(context).write(state)
         }
         return entry
     }
 
-    private fun clearSelectionSnapshot(entry: JSONObject) {
-        for (name in listOf("programId", "programIndex", "programCursor", "activation",
-            "selectedSoundId", "actualSoundId", "shuffleState", "programExhausted", "selectionDayKey", "programSounds")) entry.remove(name)
-    }
+    private fun clearSelectionSnapshot(entry: JSONObject) = NativeAlarmTimeline.clearSelectionSnapshot(entry)
 
     @Synchronized
     fun manual(context: Context, alarmId: String): Boolean {
         val state = store(context).read()
+        val before = NativeStateRevision.snapshot(state)
         val runtime = state.optJSONObject("programs")?.optJSONObject(alarmId) ?: return false
         NativeSelectionProgram.advance(runtime, "manual", now())
         val entry = JSONObject().put("id", "manual:${UUID.randomUUID()}").put("alarmId", alarmId)
         NativeSelectionProgram.attach(entry, runtime)
         addEvent(state, entry, "manual")
+        NativeStateRevision.advanceIfChanged(state, before)
         store(context).write(state)
         return true
     }
@@ -354,6 +286,7 @@ internal object AlarmEngine {
     @Synchronized
     fun playbackStarted(context: Context, occurrenceId: String, uri: String, fallback: Boolean) {
         val state = store(context).read()
+        val before = NativeStateRevision.snapshot(state)
         val entry = state.array("active").objects().firstOrNull { key(it) == occurrenceId } ?: return
         entry.put("playedUri", uri)
         // Preserve the consumed bag, but expose the actual successful sound.
@@ -363,7 +296,11 @@ internal object AlarmEngine {
             addEvent(state, entry, "ring", uri)
             entry.put("ringLogged", true)
         }
-        if (fallback) addEvent(state, entry, "fallback", uri)
+        if (fallback && entry.optString("fallbackLoggedUri") != uri) {
+            addEvent(state, entry, "fallback", uri)
+            entry.put("fallbackLoggedUri", uri)
+        }
+        NativeStateRevision.advanceIfChanged(state, before)
         store(context).write(state)
     }
 
@@ -421,7 +358,8 @@ internal object AlarmEngine {
 
     @Synchronized
     fun status(context: Context): Map<String, Any?> {
-        val state = store(context).read()
+        val planStore = store(context)
+        val state = planStore.read()
         val notifications = context.getSystemService(NotificationManager::class.java)
         val exact = Build.VERSION.SDK_INT < 31 || manager(context).canScheduleExactAlarms()
         val notificationPermission = Build.VERSION.SDK_INT < 33 ||
@@ -431,6 +369,7 @@ internal object AlarmEngine {
         val fullScreen = Build.VERSION.SDK_INT < 34 || notifications.canUseFullScreenIntent()
         return mapOf(
             "platform" to "android", "exactAlarms" to exact,
+            "nativeRevision" to NativeStateRevision.current(state),
             "notifications" to (notificationPermission && notifications.areNotificationsEnabled() && channelEnabled),
             "notificationPermission" to notificationPermission, "notificationChannelEnabled" to channelEnabled,
             "fullScreenIntent" to fullScreen,
@@ -454,7 +393,12 @@ internal object AlarmEngine {
             "shuffleSelection" to "schedule_time",
             "nativeExtensionMode" to "selection_program_then_hold_local_choice",
             "snoozeCandidateMode" to "selection_program_or_legacy_cycle",
-            "forceStopSupported" to false, "requiresFirstUnlockAfterBoot" to true
+            "forceStopSupported" to false,
+            "planStorage" to "device_protected",
+            "planStoragePath" to planStore.devicePlanPath,
+            "directBootSupported" to true,
+            "requiresFirstUnlockAfterBoot" to false,
+            "customSoundsRequireFirstUnlock" to true
         )
     }
 }

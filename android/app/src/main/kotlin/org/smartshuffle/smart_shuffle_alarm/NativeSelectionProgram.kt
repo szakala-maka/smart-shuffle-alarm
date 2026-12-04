@@ -14,7 +14,8 @@ internal object NativeSelectionProgram {
         require(program.getString("id").isNotBlank())
         require(program.getString("frequency") in frequencies)
         require(program.getInt("everyN") > 0)
-        ZoneId.of(program.getString("timeZone"))
+        require(program.get("timeZone") is String)
+        NativeAlarmTimeline.zone(program)
         require(program.getJSONObject("initialState").getLong("activations") >= 0)
         require(program.array("choices").length() in 1..10000)
         require(program.optJSONObject("dailyChoices") != null)
@@ -47,12 +48,13 @@ internal object NativeSelectionProgram {
     }
 
     /** A snooze *action* does not activate. Call snooze only when playback starts. */
-    fun advance(runtime: JSONObject, trigger: String, atMs: Long): JSONObject {
+    fun advance(runtime: JSONObject, trigger: String, atMs: Long,
+                systemZone: ZoneId = ZoneId.systemDefault()): JSONObject {
         val program = runtime.getJSONObject("program")
         val old = runtime.getJSONObject("state")
         val activation = trigger == "ring" || trigger == "snooze"
         val before = old.optLong("activations", 0)
-        val date = Instant.ofEpochMilli(atMs).atZone(ZoneId.of(program.getString("timeZone"))).toLocalDate()
+        val date = Instant.ofEpochMilli(atMs).atZone(NativeAlarmTimeline.zone(program, systemZone)).toLocalDate()
         // Match ShuffleEngine's unpadded key, including at a midnight snooze.
         val day = "${date.year}-${date.monthValue}-${date.dayOfMonth}"
         val change = old.isNull("currentSoundId") || runtime.array("soundUris").length() == 0 ||
@@ -124,6 +126,11 @@ internal object NativeSelectionProgram {
             runtime.getJSONObject("state").getLong("activations") == entry.optLong("activation")) {
             runtime.getJSONObject("state").put("currentSoundId", soundId)
         }
+    }
+
+    /** A late decoder callback may describe an older activation than the retained choice. */
+    fun attachRetainedState(event: JSONObject, runtime: JSONObject?) {
+        runtime?.optJSONObject("state")?.let { event.put("retainedShuffleState", it.copyJson()) }
     }
 
     fun status(runtime: JSONObject): JSONObject {

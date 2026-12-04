@@ -4,6 +4,7 @@
         <receiver
             android:name=".DebugAlarmFixtureReceiver"
             android:exported="true"
+            android:directBootAware="true"
             android:permission="android.permission.DUMP">
             <intent-filter>
                 <action android:name="org.smartshuffle.smart_shuffle_alarm.QA" />

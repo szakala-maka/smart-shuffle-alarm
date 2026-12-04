@@ -24,7 +24,7 @@ class MainActivity : FlutterActivity() {
                         "schedule" -> {
                             val status = AlarmEngine.schedule(this,
                                 call.arguments as? Map<*, *> ?: error("schedule requires a map"))
-                            if (AlarmEngine.active(this) != null) AlarmReceiver.startPlayback(this)
+                            if (status["scheduleConflict"] != true && AlarmEngine.active(this) != null) AlarmReceiver.startPlayback(this)
                             result.success(status)
                         }
                         "status" -> result.success(AlarmEngine.status(this))

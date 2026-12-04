@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.UserManager
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -25,6 +26,7 @@ class ActiveAlarmActivity : Activity() {
     private lateinit var label: TextView
     private lateinit var clock: TextView
     private lateinit var snooze: Button
+    private lateinit var open: Button
     private val refresh = object : Runnable {
         override fun run() {
             update()
@@ -59,9 +61,13 @@ class ActiveAlarmActivity : Activity() {
             text = "Dismiss"
             setOnClickListener { performAction(false) }
         }
-        val open = Button(this).apply {
+        open = Button(this).apply {
             text = "Open Smart Shuffle Alarm"
-            setOnClickListener { startActivity(Intent(this@ActiveAlarmActivity, MainActivity::class.java)) }
+            setOnClickListener {
+                if (getSystemService(UserManager::class.java).isUserUnlocked) {
+                    startActivity(Intent(this@ActiveAlarmActivity, MainActivity::class.java))
+                }
+            }
         }
         for (view in listOf(clock, label, snooze, dismiss, open)) {
             layout.addView(view, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
@@ -94,6 +100,9 @@ class ActiveAlarmActivity : Activity() {
             return
         }
         clock.text = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())
+        val unlocked = getSystemService(UserManager::class.java).isUserUnlocked
+        open.isEnabled = unlocked
+        open.text = if (unlocked) "Open Smart Shuffle Alarm" else "Unlock to open Smart Shuffle Alarm"
         if (displayedId != entry.getString("id")) {
             displayedId = entry.getString("id")
             alarmId = entry.getString("alarmId")
