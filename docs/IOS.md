@@ -1,7 +1,7 @@
 # iOS scheduling
 
-Verification (2026-12-04): source41c801b passes144 host tests, unsigned
-simulator compilation and all five native RunnerTests in [macOS CI47364544095](https://github.com/szakala-maka/smart-shuffle-alarm/actions/runs/47364544095).
+Verification (2026-12-04): final PR source1b15c96 passes144 host tests, unsigned
+simulator compilation and all five native RunnerTests in [macOS CI47397327187](https://github.com/szakala-maka/smart-shuffle-alarm/actions/runs/47397327187).
 Xcode26.6 uses SDK26.5. The downloaded ZIP is valid, contains ARM64/x86_64
 simulator code, declares minimum iOS15/version0.1.0+1, and has no app signature;
 the actual binary links AlarmKit. Raw xcresult was retained; all five per-test success lines were
@@ -9,12 +9,12 @@ inspected. This is simulator compilation and native model/persistence testing.
 Actual notification/AlarmKit delivery, permission UI, silent/Focus behavior and
 physical-device ringing remain not tested. No Clock-app parity is claimed.
 
-Current a5b3865 run47389803859 also passes144 host tests and unsigned simulator
-compilation. Its native-test step was cancelled by the30-minute whole-job
-deadline, confirmed by GitHub's check annotation. The job budget is now a finite
-45minutes to cover cold Flutter/SPM compilation and simulator-native testing;
-tests, assertions and per-test timeouts are preserved. A new complete native
-result and artifact are required before merge. The cancelled step is not a pass.
+Earlier a5b3865 run47389803859 passed144 host tests and unsigned simulator
+compilation, but its native-test step was cancelled by the30-minute whole-job
+deadline. The finite45-minute budget preserves tests, assertions and per-test
+timeouts; the final run above completed all five tests and artifact packaging.
+The earlier cancellation is not a pass. Exact merged-main run47401087640 also
+succeeded; see [acceptance](ACCEPTANCE.md) for source and release verification.
 
 ## Apple-source assessment and decision
 

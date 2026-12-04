@@ -1,73 +1,31 @@
 # Human Brief
 
-Last updated: 2026-12-04
+Last updated: 2026-12-05
 Last synced with:
-- `project-memory/CURRENT_STATE.md`: 
-- `project-memory/ROADMAP.md`: 
-- latest `project-memory/DECISION_LOG.md`: 
-- latest `project-memory/RESEARCH_LOG.md`: 
-- latest `project-memory/RECOVERY_NOTES.md`: 
-
-This file is the human-readable orientation layer. It should help a person make decisions without reading every log.
-
-It is not the canonical proof layer. For truth, read `project-memory/CURRENT_STATE.md`. For rationale, read `project-memory/DECISION_LOG.md`. For evidence, read `project-memory/RESEARCH_LOG.md`.
-
-## One-paragraph summary
-
-<!-- Explain the project and current situation in plain language. -->
+- `project-memory/CURRENT_STATE.md`: 2026-12-05 release verification
+- `project-memory/ROADMAP.md`: 2026-12-05 documentation follow-up
+- latest `project-memory/DECISION_LOG.md`: unchanged operating decisions
+- latest `project-memory/RESEARCH_LOG.md`: 2026-12-05 actual release audit
+- latest `project-memory/RECOVERY_NOTES.md`: 2026-12-05 release checkpoint
 
 ## Tracked threads
 
-<!-- List active and paused threads that still affect current decisions.
-     Do not keep closed threads here unless they leave an unresolved risk.
-     This is the section humans need when parallel work makes the logs hard to scan. -->
-
-| Thread | Status | Next action / blocker | Source |
+| Work | Status | Next action | Canonical source |
 | --- | --- | --- | --- |
-|  | active / paused |  |  |
+| Smart Shuffle Alarm | Prerelease published; documentation follow-up active | Required documentation PR checks and merge | CURRENT_STATE.md / docs/PROGRESS.md |
 
-## What matters right now
+Smart Shuffle Alarm v0.1.0 is available as a public prerelease. It includes native
+alarms, configurable shuffle, imports/collections/history, and optional licensed
+offline audio. Tagged quality/platform/emulator checks passed. All five release
+files were downloaded; application hashes, platform and signing claims verified.
+See docs/ACCEPTANCE.md for proof and RESEARCH_LOG.md for methods and limitations.
 
-- 
+The signed Android debug APK is an installable preview. Release APK/AAB are
+unsigned; the iOS ZIP is for the macOS/Xcode simulator, not an iPhone IPA.
+Physical ringing and real Apple delivery/Silent/Focus/OEM restrictions remain
+not tested. Android force-stop suppresses delivery; finite prepared sound choices
+need replenishment by reopening the app. No Clock-app parity is claimed.
 
-## Current state at a glance
-
-| Area | Status | Notes |
-| --- | --- | --- |
-| Goal |  |  |
-| Product / research maturity |  |  |
-| Main blocker |  |  |
-| Main risk |  |  |
-| Next decision |  |  |
-
-## Decisions a human may need to make
-
-| ID | Decision needed | Options | Recommendation | Deadline / trigger |
-| --- | --- | --- | --- | --- |
-| HD-001 |  |  |  |  |
-
-## Important recent decisions
-
-- See `DECISION_LOG.md` for full rationale.
-
-| Decision | Why it matters | Link |
-| --- | --- | --- |
-|  |  |  |
-
-## Important recent research / evidence
-
-- See `project-memory/RESEARCH_LOG.md` for methods, results, limitations, and confidence.
-
-| Finding | Confidence | Link |
-| --- | --- | --- |
-|  |  |  |
-
-## Open risks and concerns
-
-| Risk | Severity | Current handling |
-| --- | --- | --- |
-|  |  |  |
-
-## Recommended next action
-
-<!-- Keep this practical and short. -->
+Release ticket9 and milestone v0.1.0 are closed. No human approval is outstanding.
+The remaining work is publishing the final evidence documentation through normal
+protected PR checks. Architecture and application source are unchanged.

@@ -34,8 +34,11 @@ separate build, unit-test and native-delivery verification results.
 
 Use Flutter **3.50.1** (`.flutter-version`), then `flutter pub get`.
 Run `flutter analyze --fatal-infos` and `flutter test` before building.
-Unsigned Android release builds and iOS simulator apps are CI artifacts;
-a simulator app is not a distributable IPA.
+Download the [v0.1.0 prerelease](https://github.com/szakala-maka/smart-shuffle-alarm/releases/tag/v0.1.0)
+and `SHA256SUMS.txt`. The signed Android debug APK is an installable preview.
+The release APK/AAB require your own signing key; the unsigned iOS ZIP is for
+the macOS/Xcode simulator and is not a distributable IPA. See the
+[acceptance record](docs/ACCEPTANCE.md) for verified builds and limitations.
 
 Android force-stop suppresses alarms until the app is opened again. Prepared
 sound choices have a finite horizon, so open the app regularly to renew them.

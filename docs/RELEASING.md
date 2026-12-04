@@ -1,5 +1,11 @@
 # Releasing
 
+The [v0.1.0 prerelease](https://github.com/szakala-maka/smart-shuffle-alarm/releases/tag/v0.1.0)
+is published. Its tagged workflow and actual downloaded artifacts passed the
+[acceptance audit](ACCEPTANCE.md). The debug APK is signed with a CI debug key;
+the release APK/AAB are unsigned and the iOS ZIP is a simulator app. Physical
+ringing remains not tested. Use the release's `SHA256SUMS.txt` to verify downloads.
+
 ## Verification gates
 
 `main` must pass formatting, strict analysis and tests. PRs add native Android

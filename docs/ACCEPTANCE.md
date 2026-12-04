@@ -1,22 +1,38 @@
 # Requirement acceptance audit
 
-This maps the original specification to executed evidence and remaining gates.
-Prepared code or tests alone do not prove delivery. The goal remains open until
-the required platform gates and release checks finish. Evidence details and
-commands are in [Progress](PROGRESS.md) and the platform guides.
+This maps the original specification to executed evidence and documented limits.
+Final PR checks, merged-main builds and tagged release gates passed. The
+[v0.1.0 prerelease](https://github.com/szakala-maka/smart-shuffle-alarm/releases/tag/v0.1.0)
+is published and all downloaded assets were inspected. Physical-device behavior
+remains not tested. Evidence details and commands are in [Progress](PROGRESS.md)
+and the platform guides.
 
-| Requirement | Current evidence | Remaining acceptance |
+## Verified source and CI
+
+PR #16 was squash-merged as `cc9e665ee1a78691c1619a7ab198953f2d7d4bf5`.
+Its source tree is identical to verified PR head `1b15c96`. Final PR evidence:
+
+- **Unit/integration-tested:** [quality47397327177](https://github.com/szakala-maka/smart-shuffle-alarm/actions/runs/47397327177), 144 Dart tests, 27 Python helper tests, zero skipped; clean format and strict analysis.
+- **Build/unit-tested:** [Android47397327171](https://github.com/szakala-maka/smart-shuffle-alarm/actions/runs/47397327171), 55 native JVM tests and debug/release builds. Downloaded artifacts inspected for signing, platform/version, three ABIs and source-identical bundled WAVs.
+- **Emulator-tested:** [devices47397327193](https://github.com/szakala-maka/smart-shuffle-alarm/actions/runs/47397327193), API26=26/26, API36=42/42, API37=50/50. Genuine reboot/locked fallback/post-unlock custom playback and credential cleanup are verified; all eight API37 audio observations show current routed, unmuted alarm players under normal policy.
+- **macOS simulator build/native-unit-tested:** [iOS47397327187](https://github.com/szakala-maka/smart-shuffle-alarm/actions/runs/47397327187), 144 host tests, unsigned simulator build and all five named RunnerTests. Downloaded ZIP contains ARM64/x86_64 simulator binaries with AlarmKit linkage, minimum iOS15 and version0.1.0+1. Actual Apple delivery remains not tested.
+- **Merged-main CI:** [quality47401090097](https://github.com/szakala-maka/smart-shuffle-alarm/actions/runs/47401090097), [Android47401087972](https://github.com/szakala-maka/smart-shuffle-alarm/actions/runs/47401087972), and [iOS47401087640](https://github.com/szakala-maka/smart-shuffle-alarm/actions/runs/47401087640) all succeeded at the exact merge commit.
+- **Published release, integration/emulator-tested:** annotated `v0.1.0` points to the exact merge. [Tagged workflow47439859383](https://github.com/szakala-maka/smart-shuffle-alarm/actions/runs/47439859383) passed all seven jobs, including publication. Downloaded reports confirm144 Dart/27 helper tests, native Android JVM task success, all5 named iOS tests and API26/36/37 acceptance26/42/50. All five release assets, four application hashes, platform/signing metadata and bundled sounds/licenses were verified after publication. Tag is unsigned; no cryptographic tag-signature claim is made.
+
+## Requirement mapping
+
+| Requirement | Current evidence | Limits / follow-up |
 | --- | --- | --- |
-| Public MIT repository, pinned Flutter/Dart, lockfile, architecture | Public repo metadata/topics/license rechecked; Flutter 3.50.1, strict analysis and Drift/Riverpod source verified | Final release-head inspection |
-| Main green before UI implementation | Bootstrap quality run 47317773052 succeeded before UI work | Final main CI after squash merge |
-| Alarm CRUD, recurrence, label, inheritance and durable settings | 144-test host suite; joined production import/native CRUD integration passes in API26/36/37 jobs at a5b3865 | Final-head gates after documentation/workflow correction |
-| Next alarm, themes, accessible editor/navigation | 16 host presentation flows; target37 app on API36 passes semantic navigation through home, sounds and editor, with all three screenshots visually inspected | Final release consistency review; physical devices unavailable |
-| Native Android exact scheduling independent of Dart; latest stable target | a5b3865 device run47389805420 passes26/42/50 checks on API26/36/37, including dead-process delivery. API37 all8 positive audio-policy phases pass | Final-head gates after documentation/workflow correction; physical audibility not tested |
+| Public MIT repository, pinned Flutter/Dart, lockfile, architecture | Public repo metadata/topics/license rechecked; Flutter 3.50.1, strict analysis and Drift/Riverpod source verified; release assets match tagged source | None for this gate |
+| Main green before UI implementation | Bootstrap quality47317773052 succeeded before UI; exact merged-main workflows all pass | None for this gate |
+| Alarm CRUD, recurrence, label, inheritance and durable settings | 144-test host suite; joined production import/native CRUD integration passes in final API26/36/37 jobs | Physical-device behavior not tested |
+| Next alarm, themes, accessible editor/navigation | 16 host presentation flows; target37 app on API36 passes semantic navigation through home, sounds and editor, with all three screenshots visually inspected | Physical devices unavailable |
+| Native Android exact scheduling independent of Dart; latest stable target | Final device run47397327193 passes26/42/50 checks on API26/36/37, including dead-process delivery. API37 all8 positive audio-policy phases pass | Physical audibility not tested |
 | Snooze, disabled snooze, dismiss and vibration controls | API36 actual snooze/second activation, disabled one-shot retention, dismiss; native source uses vibrator and alarm audio attributes | Physical audible/vibration behavior remains not tested |
 | Force-stop | API36 verifies Android marks package stopped and suppresses delivery through trigger plus eight seconds; app relaunch recovers | No claim of delivery through Android force-stop |
 | Exact/notification/full-screen permission handling and battery guidance | Current API26/36/37 permission acceptance; host settings/full-screen action tests; compiled permission/receiver manifest inspected | Manual system-settings UI and OEM behavior not tested |
-| Boot/update/time/timezone/DST reconciliation | 11 JVM timeline/7 revision tests, domain recurrence tests; receivers registered; a5b3865 actual reboot passes on API26/36/37 | Physical-device clock/boot behavior not tested |
-| Direct Boot and safe legacy migration | 15 storage/2 locked-audio JVM tests; a5b3865 API36/37 both prove RUNNING_LOCKED generated fallback, post-unlock CE playback and cleared PIN/zero pending | Legacy upgrade migration remains unit-tested; physical Direct Boot not tested |
+| Boot/update/time/timezone/DST reconciliation | 11 JVM timeline/7 revision tests, domain recurrence tests; receivers registered; final actual reboot passes on API26/36/37 | Physical-device clock/boot behavior not tested |
+| Direct Boot and safe legacy migration | 15 storage/2 locked-audio JVM tests; final API36/37 both prove RUNNING_LOCKED generated fallback, post-unlock CE playback and cleared PIN/zero pending | Legacy upgrade migration remains unit-tested; physical Direct Boot not tested |
 | Bundled original sounds, missing-file fallback | Sound licenses recorded; metadata checked; API36 actual missing-primary fallback passes | No physical-device audio claim |
 | MP3/WAV/M4A/AAC private import, decode validation | Current API26/36/37 joined production importer/private WAV native ring/history/CRUD/fallback regression passes | Physical codec/output and iOS picker runtime not tested |
 | Collections, preview, weights and history UI | Host collection CRUD, weight validation and actual-only history tests pass; preview uses just_audio | Physical preview/output behavior not tested |
@@ -24,15 +40,33 @@ commands are in [Progress](PROGRESS.md) and the platform guides.
 | Projected plans separate from actual events | Host replay/outbox/conflict/fallback regressions; native revision and retained-state tests | Native device concurrency beyond exercised scenarios remains a limit |
 | Opt-in licensed online provider and stored attribution | Injected provider/license tests plus live CC BY download, stored attribution/hash, desktop decode and actual API36 mobile cached native ring with HTTP closed | iOS online codec/device behavior remains not tested |
 | Offline verified cache, retries, cancellation, eviction, exclude-played | Host filesystem/SQLite/transport tests; five planning/retention regressions verify checksums, played exclusion and retained snoozes | Files changed after verification still require native fallback |
-| iOS26+ AlarmKit evaluation and older notification fallback | Apple assessment; prior41c801b all5 RunnerTests pass. Current a5b3865 host144/unsigned simulator compilation pass; native tests cancelled at30-minute job limit | New45-minute finite job must complete native tests/artifacts; Apple delivery/permissions remain not tested |
+| iOS26+ AlarmKit evaluation and older notification fallback | Apple assessment; final47397327187 passes all5 named RunnerTests,144 host tests and unsigned simulator compilation using SDK26.5 | Actual Apple delivery/permissions remain not tested |
 | Foreground native delivery updates Flutter controls | Three incoming-channel host tests plus full 16-test presentation run | Real Apple callback/runtime execution |
-| Signed/unsigned artifact honesty | a5b3865 Android CI archives inspected: signed debug APK, unsigned release APK/AAB, valid CRCs/3 ABIs/source WAVs, min26/target37/compile37/version0.1.0+1 | Prior iOS ZIP has universal simulator/min15/version0.1.0+1/no signature/AlarmKit; final release assets still required |
-| Required pinned CI and reports | a5b3865 quality144 Dart/27 Python, clean format/analyze, Android and API26/36/37 pass | iOS deadline corrected; all6 final-head checks must pass before merge |
-| PRs, squash merge and issues/milestones | Ready PR16;6 strict checks/linear history; implemented feature/bug tickets aligned to v0.1.0 and merge-closing refs. Auto-delete branches disabled | Squash only after checks; preserve branch; verify main and actual release before closing9 |
-| README/screenshots and contributor/platform/release docs | Guides/templates exist; three verified API36 screenshots included | Final release artifact consistency review |
-| v0.1.0 prerelease with checksums | Test-gated prerelease workflow; six isolated publisher cases verify tag/stable/artifact/signing guards, prerelease flags and checksums without publishing | Publish only after gates, then inspect actual tag, target, assets and SHA256 sums |
+| Signed/unsigned artifact honesty | Actual release archives inspected: signed debug APK, unsigned release APK/AAB, valid CRCs/3 ABIs/source WAVs/licenses, min26/target37/compile37/version0.1.0+1. iOS ZIP has universal simulator/min15/version0.1.0+1/no signature/AlarmKit | No physical-device IPA claimed |
+| Required pinned CI and reports | All6 final PR gates, exact merge main builds and all7 tagged release jobs pass; quality144 Dart/27 Python, clean format/analyze, native Android55/iOS5 and API26/36/37 acceptance | Physical-device verification remains separate |
+| PRs, squash merge and issues/milestones | PR16 merged after6 strict checks; linear history and preserved feature branch verified. Release ticket9 and v0.1.0 milestone closed after actual asset audit | Future milestones preserved; no branch deletion or additional force push |
+| README/screenshots and contributor/platform/release docs | Guides/templates exist; three verified API36 screenshots included; download/signing guidance and release consistency checked | None for this gate |
+| v0.1.0 prerelease with checksums | Non-draft prerelease published at exactcc9e665; five assets downloaded; all four application SHA256 sums, sizes and server digests verified | See release record below; no stable release published |
 
 Physical Android and iOS devices are unavailable. Physical-device ringing,
 Silent/Focus behavior and OEM restrictions remain explicitly **not tested**;
 the specification permits reporting those limits instead of inventing evidence.
 Optional Android library scanning and nightly automation are omitted.
+
+## Published artifact record
+
+Verification date: 2026-12-05. Release source: `cc9e665ee1a78691c1619a7ab198953f2d7d4bf5`.
+The fifth asset, `SHA256SUMS.txt`, contains these four application hashes.
+
+| Download | SHA-256 |
+| --- | --- |
+| `smart-shuffle-alarm-android-debug-0.1.0+1.apk` | `7018b080db37a65a9ae9a449b59d0ea38f02e1dd1f6987ed8922ffaceeb40fc0` |
+| `smart-shuffle-alarm-android-release-unsigned-0.1.0+1.apk` | `8c0e74459aa49e1f58ee79608ef6a19bf7dbd91fcd89252e5ef9258d20d78df0` |
+| `smart-shuffle-alarm-android-release-unsigned-0.1.0+1.aab` | `b0ea282a80d35d467c5225717e35ed8c28611f56de26ba5b084468746fecbfcf` |
+| `smart-shuffle-alarm-ios-simulator-unsigned-0.1.0+1.zip` | `67b76f56d2b7a32e869d20892a4ea8f511d664f052e9bbedaeb375745f13a6ec` |
+
+The Android debug APK is signed with a CI debug key. Release APK/AAB are
+unsigned and require your own signing key. The iOS ZIP contains a simulator
+application for macOS/Xcode, not an IPA for an iPhone. Tag and release are
+immutable application-source references; later documentation updates do not
+change the published binaries.
