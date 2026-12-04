@@ -1,0 +1,24 @@
+name: Bug report
+description: Report incorrect alarm behavior
+body:
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened and what should happen?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps and alarm settings
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device, OS version, app version and build
+  - type: textarea
+    id: permissions
+    attributes:
+      label: Permissions, battery settings and app state
+      description: Distinguish foreground, background, process kill and user force-stop. Remove private data from logs.

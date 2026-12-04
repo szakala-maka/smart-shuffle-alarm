@@ -1,0 +1,14 @@
+name: Feature
+description: Propose a tracked P0/P1/P2 feature
+body:
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Outcome and acceptance criteria
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options: [P0, P1, P2]

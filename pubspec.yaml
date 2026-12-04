@@ -1,0 +1,39 @@
+name: smart_shuffle_alarm
+description: Cross-platform Flutter alarm clock with intelligent audio shuffling.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.14.0 <4.0.0'
+  flutter: '>=3.50.1'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.12.0
+  flutter_riverpod: ^3.0.3
+  drift: ^2.30.0
+  sqlite3: ^3.1.2
+  path: ^1.9.1
+  path_provider: ^2.1.5
+  timezone: ^0.10.1
+  flutter_timezone: ^5.0.1
+  just_audio: ^0.10.5
+  file_picker: ^10.3.8
+  flutter_secure_storage: ^10.0.0
+  crypto: ^3.0.7
+  http: ^1.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  drift_dev: ^2.30.0
+  build_runner: ^2.10.4
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/sounds/
