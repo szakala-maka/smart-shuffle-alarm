@@ -68,6 +68,7 @@ class MethodChannelAlarmPlatform implements AlarmPlatform {
       'openBatterySettings',
       'openExactAlarmSettings',
       'openNotificationSettings',
+      'openFullScreenSettings',
     }.contains(method)) {
       throw ArgumentError.value(method, 'method');
     }
