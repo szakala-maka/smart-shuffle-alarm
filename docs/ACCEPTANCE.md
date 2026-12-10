@@ -42,18 +42,18 @@ Its source tree is identical to verified PR head `1b15c96`. Final PR evidence:
 | Offline verified cache, retries, cancellation, eviction, exclude-played | Host filesystem/SQLite/transport tests; five planning/retention regressions verify checksums, played exclusion and retained snoozes | Files changed after verification still require native fallback |
 | iOS26+ AlarmKit evaluation and older notification fallback | Apple assessment; final47397327187 passes all5 named RunnerTests,144 host tests and unsigned simulator compilation using SDK26.5 | Actual Apple delivery/permissions remain not tested |
 | Foreground native delivery updates Flutter controls | Three incoming-channel host tests plus full 16-test presentation run | Real Apple callback/runtime execution |
-| Signed/unsigned artifact honesty | Actual release archives inspected: signed debug APK, unsigned release APK/AAB, valid CRCs/3 ABIs/source WAVs/licenses, min26/target37/compile37/version0.1.0+1. iOS ZIP has universal simulator/min15/version0.1.0+1/no signature/AlarmKit | No physical-device IPA claimed |
+| Signed/unsigned artifact honesty | Original release archives inspected; release-signed APK/AAB added2026-12-10 and verified after download against the permanent certificate, with unchanged application payloads. Original unsigned/debug artifacts retained. iOS ZIP has universal simulator/min15/version0.1.0+1/no signature/AlarmKit | See signed-build addendum; no physical-device IPA claimed |
 | Required pinned CI and reports | All6 final PR gates, exact merge main builds and all7 tagged release jobs pass; quality144 Dart/27 Python, clean format/analyze, native Android55/iOS5 and API26/36/37 acceptance | Physical-device verification remains separate |
 | PRs, squash merge and issues/milestones | PR16 merged after6 strict checks; linear history and preserved feature branch verified. Release ticket9 and v0.1.0 milestone closed after actual asset audit | Future milestones preserved; no branch deletion or additional force push |
 | README/screenshots and contributor/platform/release docs | Guides/templates exist; three verified API36 screenshots included; download/signing guidance and release consistency checked | None for this gate |
-| v0.1.0 prerelease with checksums | Non-draft prerelease published at exactcc9e665; five assets downloaded; all four application SHA256 sums, sizes and server digests verified | See release record below; no stable release published |
+| v0.1.0 prerelease with checksums | Non-draft prerelease at exactcc9e665; original5 assets preserved,3 signed-build additions bring total8. Original4 plus new2 application hashes/sizes/server digests verified | See release records below; no stable release published |
 
 Physical Android and iOS devices are unavailable. Physical-device ringing,
 Silent/Focus behavior and OEM restrictions remain explicitly **not tested**;
 the specification permits reporting those limits instead of inventing evidence.
 Optional Android library scanning and nightly automation are omitted.
 
-## Published artifact record
+## Original published artifact record
 
 Verification date: 2026-12-05. Release source: `cc9e665ee1a78691c1619a7ab198953f2d7d4bf5`.
 The fifth asset, `SHA256SUMS.txt`, contains these four application hashes.
@@ -65,8 +65,31 @@ The fifth asset, `SHA256SUMS.txt`, contains these four application hashes.
 | `smart-shuffle-alarm-android-release-unsigned-0.1.0+1.aab` | `b0ea282a80d35d467c5225717e35ed8c28611f56de26ba5b084468746fecbfcf` |
 | `smart-shuffle-alarm-ios-simulator-unsigned-0.1.0+1.zip` | `67b76f56d2b7a32e869d20892a4ea8f511d664f052e9bbedaeb375745f13a6ec` |
 
-The Android debug APK is signed with a CI debug key. Release APK/AAB are
-unsigned and require your own signing key. The iOS ZIP contains a simulator
+The original Android debug APK is signed with a CI debug key. Original release
+APK/AAB are unsigned; signed additions are recorded below. The iOS ZIP contains a simulator
 application for macOS/Xcode, not an IPA for an iPhone. Tag and release are
 immutable application-source references; later documentation updates do not
 change the published binaries.
+
+## Signed Android build addendum - 2026-12-10
+
+**Integration-tested signing/publication:** the release now includes a ready-to-install
+signed APK and signed AAB plus `SHA256SUMS-signed.txt`. Original five asset IDs,
+digests and sizes were preserved; no source tag changed. APK v2/v3 signatures,
+4KB ZIP/16KB native-page alignment and strict AAB verification against the
+provisioned keystore/alias pass. Every non-signature application ZIP entry
+matches the original tested unsigned build. Fresh downloads match both hashes
+and verify against the same permanent certificate. Physical installation/ringing
+of these signed downloads remains not tested; prior emulator evidence applies
+to the unchanged application payload.
+
+Certificate SHA-256: `82e839c0440ed55208eacd2973851d771bb3e8b2559b50d71b05a67626c08dad`.
+
+| Signed download | SHA-256 |
+| --- | --- |
+| `smart-shuffle-alarm-android-release-signed-0.1.0+1.apk` | `bf8915a654b8a20b125f9baab23fa8d7d0b0ff34758ffd12b9138e65377f2c69` |
+| `smart-shuffle-alarm-android-release-signed-0.1.0+1.aab` | `4191305ec32d0a3a153c127295933e61affddd036e17b5dbf72a372c5e3c0a3b` |
+
+The first switch from a CI debug preview requires uninstalling that preview
+because its certificate differs. Later release-signed versions reuse this key
+and increase the version code. The iOS simulator artifact is unchanged.

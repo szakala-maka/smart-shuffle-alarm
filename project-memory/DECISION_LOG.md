@@ -1,5 +1,12 @@
 # Decision Log
 
+## 2026-12-10 - Publish Android releases with a persistent signing identity
+
+- Context/user direction: already-signed versions are requested from now on; v0.1.0 release APK/AAB were unsigned and the CI debug key can vary between runs.
+- Decision: require release-signed Android APK/AAB for future publication; refuse unsigned fallback. Keep unsigned branch/fork CI outputs available for contributors. Provision/reuse one permanent release key, keep it outside source control, and supply it through repository Actions secrets. Validate signatures before packaging.
+- Alternatives: merely linking the debug APK does not provide a stable release identity; generating a fresh key per run would prevent updates. User subsequently explicitly authorized generating a new permanent key after declining the existing-keystore private card. One RSA4096 key was provisioned, kept privately outside Git with DPAPI-encrypted credential backup, and configured in the4 repository Actions secrets. Pin its public certificate and reuse it; never silently regenerate/rotate.
+- Risks/validation: existing debug previews have a different certificate and cannot update in place to the first release-signed build. Future release updates need the same key and increasing version code. Forty helper tests pass, actual signed APK/AAB publication and fresh-download signature/hash/payload verification pass. Protected CI policy PR43 remains pending. Public certificate fingerprint is in android/release-signing-certificate.sha256; no private material is in Git. Revisit on an approved key rotation, Apple distribution request, or failed signing verification.
+
 ## 2026-12-04 - Target the released API37 major with retained compatibility gates
 
 - Context: original specification requires the latest stable Android target. The initial36 target was validated on installed tooling, but a final source audit found the official Android17/API37 release announcement dated16June2026. SDK setup explicitly uses compileSdk/targetSdk37; stable SDK inventory includes platform37.0.
