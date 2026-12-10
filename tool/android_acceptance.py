@@ -115,8 +115,8 @@ def state():
     return json.loads(raw)
 
 
-def status():
-    result = fixture("status")
+def status(command="status"):
+    result = fixture(command)
     match = re.search(r'data="(.*)"(?:, extras:.*)?$', result, re.MULTILINE)
     if not match:
         raise RuntimeError(f"Missing JSON fixture status: {result}")
@@ -139,8 +139,7 @@ def start_ready(allow_active=False):
             nodes = ET.fromstring(raw).iter("node")
             labels = [node.get(key, "") for node in nodes for key in ("text", "content-desc")
                       if node.get("package") == PACKAGE]
-            home_ready = any("Make room for a good morning." in label or "Your alarms" in label
-                             for label in labels)
+            home_ready = any("Alarm list" in label for label in labels)
             active_ready = allow_active and any(
                 label.strip() in ("Dismiss", "Dismiss alarm") for label in labels)
             if home_ready or active_ready:
@@ -321,6 +320,11 @@ try:
     check("Native status honestly declares force-stop unsupported",
           capabilities.get("forceStopSupported") is False)
     fixture("schedule", {"entries": [], "alarms": []})
+    widget = status("widget")
+    evidence["widgetRendering"] = widget
+    check("Native home widget is registered and RemoteViews render in eight configurations",
+          widget.get("providerFound") is True and len(widget.get("rendered", [])) == 8 and
+          widget.get("model") == "NONE", widget)
     if api >= 31:
         shell("appops", "set", PACKAGE, "SCHEDULE_EXACT_ALARM", "deny")
         fixture("schedule", plan(seconds=90))

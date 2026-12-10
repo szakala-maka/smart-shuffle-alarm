@@ -52,7 +52,19 @@ jobs:
           keytool -genkeypair -keystore "$RUNNER_TEMP/smart-shuffle-debug.jks" -alias androiddebugkey -storepass android -keypass android -dname 'CN=Android Debug,O=Android,C=US' -keyalg RSA -keysize 2048 -validity 3650 -noprompt
           echo "ANDROID_DEBUG_KEYSTORE_PATH=$RUNNER_TEMP/smart-shuffle-debug.jks" >> "$GITHUB_ENV"
       - run: flutter build apk --debug --target-platform android-x64
-      - run: cp build/app/outputs/flutter-apk/app-debug.apk 'build/smart-shuffle-alarm-android-x64-debug-0.1.0+1.apk'
+      - name: Prepare versioned emulator APK
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import re
+          import shutil
+          version = re.search(r'^version:\s*(\S+)', Path('pubspec.yaml').read_text(), re.M)[1]
+          apk = f'build/smart-shuffle-alarm-android-x64-debug-{version}.apk'
+          shutil.copy2('build/app/outputs/flutter-apk/app-debug.apk', apk)
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              env.write(f'ANDROID_EMULATOR_APK={apk}\n')
+          PY
       - name: Enable KVM for this disposable runner
         run: |
           sudo chmod 666 /dev/kvm
@@ -64,11 +76,11 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: |
-            adb install -r -t 'build/smart-shuffle-alarm-android-x64-debug-0.1.0+1.apk'
+            adb install -r -t "$ANDROID_EMULATOR_APK"
             if [ '${{ matrix.api }}' -ge 33 ]; then adb shell pm grant org.smartshuffle.smart_shuffle_alarm android.permission.POST_NOTIFICATIONS; fi
             if [ '${{ matrix.api }}' -ge 31 ]; then adb shell appops set org.smartshuffle.smart_shuffle_alarm SCHEDULE_EXACT_ALARM allow; fi
             flutter test integration_test/app_flow_test.dart -d emulator-5554 --no-pub --timeout 180s
-            python3 tool/android_acceptance.py --serial emulator-5554 --apk 'build/smart-shuffle-alarm-android-x64-debug-0.1.0+1.apk' --reboot --disposable-ci ${{ (matrix.api >= 36 || inputs.direct_boot) && '--direct-boot' || '' }}
+            python3 tool/android_acceptance.py --serial emulator-5554 --apk "$ANDROID_EMULATOR_APK" --reboot --disposable-ci ${{ (matrix.api >= 36 || inputs.direct_boot) && '--direct-boot' || '' }}
       - name: Verify required boot evidence was produced
         env:
           REQUIRE_DIRECT_BOOT: ${{ matrix.api >= 36 || inputs.direct_boot || false }}

@@ -73,13 +73,13 @@ try:
         if api >= 34:
             shell("appops", "set", package, "USE_FULL_SCREEN_INTENT", "allow")
     shell("am", "start", "-W", "-n", package + "/.MainActivity")
-    capture("alarms-light.png", "Your alarms")
+    capture("alarms-light.png", "Alarm list")
     tap("Sounds")
     capture("sounds-light.png", "Import sound")
     tap("Alarms")
     tap("Add alarm")
     capture("alarm-editor-light.png", "Save alarm")
     shell("input", "keyevent", "KEYCODE_BACK")
-    ready("Your alarms")
+    ready("Alarm list")
 finally:
     shell("rm", "-f", dump_path)

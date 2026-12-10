@@ -10,6 +10,11 @@ class DebugAlarmFixtureReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         try {
             require(intent.action == "org.smartshuffle.smart_shuffle_alarm.QA")
+            if (intent.getStringExtra("command") == "widget") {
+                resultData = DebugWidgetChecks.run(context).toString()
+                resultCode = 1
+                return
+            }
             var scheduleStatus: Map<String, Any?>? = null
             when (intent.getStringExtra("command")) {
                 "schedule" -> {

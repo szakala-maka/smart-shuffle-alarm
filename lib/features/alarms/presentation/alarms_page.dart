@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -48,155 +46,126 @@ class AlarmsPage extends ConsumerWidget {
           b.recurrence.hour * 60 + b.recurrence.minute,
         ),
       );
-    return RefreshIndicator(
-      onRefresh: () async {
-        await performAction(context, service.refresh);
-      },
-      child: PageBody(
-        children: [
-          const SectionHeading(
-            'Make room for a good morning.',
-            subtitle: 'Your rhythm. A different sound.',
-          ),
-          NextAlarmCard(snapshot: snapshot),
-          if (snapshot.schedulingPending)
-            NoticeCard(
-              icon: Icons.warning_amber_rounded,
-              message: 'Your changes are saved, but the device hasn’t confirmed the schedule. These alarms may not ring until this is resolved.',
-              action: TextButton(
-                onPressed: () => performAction(context, service.refresh),
-                child: const Text('Retry scheduling'),
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: 'Alarm list',
+      child: RefreshIndicator(
+        onRefresh: () async {
+          await performAction(context, service.refresh);
+        },
+        child: PageBody(
+          children: [
+            if (needsPermission)
+              NoticeCard(
+                icon: Icons.warning_amber_rounded,
+                message: 'Alarm permissions needed',
+                action: TextButton(
+                  onPressed: openSettings,
+                  child: const Text('Review permissions'),
+                ),
+              )
+            else if (snapshot.schedulingPending)
+              NoticeCard(
+                icon: Icons.warning_amber_rounded,
+                message: 'Alarms may not ring',
+                action: TextButton(
+                  onPressed: () => performAction(context, service.refresh),
+                  child: const Text('Retry'),
+                ),
+              )
+            else if (snapshot.lastError != null)
+              NoticeCard(
+                message: snapshot.lastError!.toLowerCase().contains('timezone')
+                    ? 'Check alarm times · ${snapshot.timeZone}'
+                    : 'Couldn’t check alarms',
+                action: TextButton(
+                  onPressed: () => performAction(context, service.refresh),
+                  child: const Text('Retry'),
+                ),
               ),
-            ),
-          if (needsPermission)
-            NoticeCard(
-              message: 'Allow alarm and notification permissions so your wake-up can reach you.',
-              action: TextButton(
-                onPressed: openSettings,
-                child: const Text('Review permissions'),
+            if (alarms.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 80),
+                child: Column(
+                  children: [
+                    Icon(Icons.alarm_outlined, size: 48),
+                    SizedBox(height: 16),
+                    Text('No alarms'),
+                  ],
+                ),
               ),
-            ),
-          if (snapshot.lastError != null && !snapshot.schedulingPending)
-            NoticeCard(
-              message: snapshot.lastError!.toLowerCase().contains('timezone')
-                  ? 'We couldn’t read the device time zone. Using ${snapshot.timeZone}; check your wake-up times.'
-                  : 'We couldn’t finish checking the device schedule. Refresh to try again.',
-              action: TextButton(
-                onPressed: () => performAction(context, service.refresh),
-                child: const Text('Refresh'),
-              ),
-            ),
-          SectionHeading(
-            'Your alarms',
-            subtitle: alarms.isEmpty
-                ? null
-                : '${alarms.where((a) => a.enabled).length} enabled · ${snapshot.timeZone}',
-          ),
-          if (alarms.isEmpty)
-            EmptyState(
-              icon: Icons.alarm_add_rounded,
-              title: 'Your next morning starts here',
-              message: 'Set a time, choose your sounds, and let us handle the wake-up.',
-              action: FilledButton.icon(
-                onPressed: () =>
-                    Navigator.pushNamed(context, AppRoutes.alarmEditor),
-                icon: const Icon(Icons.add),
-                label: const Text('Create your first alarm'),
-              ),
-            ),
-          for (final alarm in alarms)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(20),
-                          onTap: () => Navigator.pushNamed(
-                            context,
-                            AppRoutes.alarmEditor,
-                            arguments: alarm,
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  clockText(
-                                    alarm.recurrence.hour,
-                                    alarm.recurrence.minute,
-                                  ),
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .displaySmall
-                                      ?.copyWith(
-                                        fontWeight: FontWeight.w600,
-                                        color: alarm.enabled
-                                            ? Theme.of(context)
-                                                  .colorScheme
-                                                  .onSurface
-                                            : Theme.of(context)
-                                                  .colorScheme
-                                                  .onSurfaceVariant,
-                                      ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  alarm.label.isEmpty ? 'Alarm' : alarm.label,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleMedium,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  recurrenceText(alarm.recurrence),
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                                if (alarm.recurrence.timeZone != 'local' &&
-                                    alarm.recurrence.timeZone != 'system')
+            for (final alarm in alarms)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () => Navigator.pushNamed(
+                              context,
+                              AppRoutes.alarmEditor,
+                              arguments: alarm,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
                                   Text(
-                                    alarm.recurrence.timeZone,
+                                    clockText(
+                                      alarm.recurrence.hour,
+                                      alarm.recurrence.minute,
+                                    ),
                                     style: Theme.of(context)
                                         .textTheme
-                                        .bodySmall,
+                                        .displaySmall
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w400,
+                                          color: alarm.enabled
+                                              ? Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurface
+                                              : Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurfaceVariant,
+                                        ),
                                   ),
-                              ],
+                                  const SizedBox(height: 4),
+                                  Wrap(
+                                    spacing: 6,
+                                    children: [
+                                      Text(recurrenceText(alarm.recurrence)),
+                                      if (alarm.label.isNotEmpty)
+                                        Text(alarm.label),
+                                    ],
+                                  ),
+                                  if (alarm.recurrence.timeZone != 'local' &&
+                                      alarm.recurrence.timeZone != 'system')
+                                    Text(
+                                      alarm.recurrence.timeZone,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall,
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _AlarmSwitch(key: ValueKey(alarm.id), alarm: alarm),
-                          PopupMenuButton<String>(
-                            tooltip:
-                                'Options for ${alarm.label.isEmpty ? 'alarm' : alarm.label}',
-                            itemBuilder: (_) => const [
-                              PopupMenuItem(
-                                value: 'reselect',
-                                child: Text('Shuffle next sound'),
-                              ),
-                            ],
-                            onSelected: (_) => performAction(
-                              context,
-                              () => service.reselectSound(alarm.id),
-                              success: 'Next sound updated for future rings.',
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(width: 4),
-                    ],
+                        _AlarmSwitch(key: ValueKey(alarm.id), alarm: alarm),
+                        const SizedBox(width: 4),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -231,102 +200,4 @@ class _AlarmSwitchState extends ConsumerState<_AlarmSwitch> {
             },
     ),
   );
-}
-
-class NextAlarmCard extends StatefulWidget {
-  const NextAlarmCard({super.key, required this.snapshot});
-  final AlarmSnapshot snapshot;
-  @override
-  State<NextAlarmCard> createState() => _NextAlarmCardState();
-}
-
-class _NextAlarmCardState extends State<NextAlarmCard> {
-  Timer? _timer;
-  @override
-  void initState() {
-    super.initState();
-    // Display only. Scheduling always belongs to AlarmService and native code.
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final next = widget.snapshot.nextAlarmAt;
-    final pending = widget.snapshot.schedulingPending;
-    final difference = next?.difference(DateTime.now());
-    final minutes = difference == null ? 0 : (difference.inSeconds / 60).ceil();
-    final remaining = minutes <= 0
-        ? 'Due now · waiting for device status'
-        : '${minutes ~/ 60 > 0 ? '${minutes ~/ 60}h ' : ''}${minutes % 60}m from now';
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [colors.primary, colors.primary.withValues(alpha: .82)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(28),
-      ),
-      child: DefaultTextStyle(
-        style: TextStyle(color: colors.onPrimary),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.wb_twilight_rounded, color: colors.onPrimary),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    pending ? 'SCHEDULE NEEDS ATTENTION' : 'NEXT WAKE-UP',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.4,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            Text(
-              next == null
-                  ? 'Rest easy'
-                  : clockText(next.toLocal().hour, next.toLocal().minute),
-              style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                color: colors.onPrimary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              next == null
-                  ? 'No upcoming alarms'
-                  : '${dateText(next.toLocal())} · device time',
-              style: const TextStyle(fontSize: 14),
-            ),
-            if (next != null) ...[
-              const SizedBox(height: 16),
-              Text(
-                pending
-                    ? 'Saved time · device confirmation pending'
-                    : remaining,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
 }

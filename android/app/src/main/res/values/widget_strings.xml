@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Clock and next alarm</string>
+    <string name="widget_description">System clock and the next Smart Shuffle alarm. Tap to open alarms.</string>
+    <string name="widget_open_app">Open Smart Shuffle Alarm</string>
+    <string name="widget_next_alarm">Next alarm</string>
+    <string name="widget_no_alarm">No upcoming alarms</string>
+    <string name="widget_snoozed">Snoozed until</string>
+    <string name="widget_ringing">Alarm active</string>
+    <string name="widget_not_scheduled">Alarm needs attention</string>
+    <string name="widget_unavailable">Alarm status unavailable</string>
+    <string name="widget_open_to_add">Tap to manage alarms</string>
+    <string name="widget_open_to_check">Open app to check scheduling</string>
+</resources>

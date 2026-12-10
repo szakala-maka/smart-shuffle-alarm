@@ -240,6 +240,10 @@ internal object AlarmEngine {
     @Synchronized
     fun active(context: Context): JSONObject? = store(context).read().array("active").optJSONObject(0)
 
+    /** Read-only widget snapshot under the same lock as alarm transitions; no reconciliation. */
+    @Synchronized
+    fun widgetSnapshot(context: Context): JSONObject = store(context).read()
+
     /** Prepare only the alarm actually about to play; queued alarms must not count early. */
     @Synchronized
     fun playbackEntry(context: Context): JSONObject? {
@@ -353,6 +357,7 @@ internal object AlarmEngine {
             }
         }
         state.put("osSchedules", schedules).put("schedulingErrors", errors)
+            .put("osScheduleBootCount", AlarmWidgetProvider.bootCount(context))
         store(context).write(state)
     }
 

@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-10 - System-colour alarm list and native home widget (in verification)
+
+- Source0.1.1+2 removes the Schedule/countdown hero, slogans, enabled counters and repeated explanations. The main view is a time-sorted alarm list with toggles; editing retains recurrence, overrides, validation and manual shuffle. Extra options/platform notes are collapsed. Android12+ uses the OS primary/secondary/neutral palette in both themes and on resume; unsupported platforms retain a readable fallback. Pinned dynamic_color1.8.1 is the only dependency addition.
+- Added a native Android TextClock/next-alarm widget, resize/day-night/English/Polish resources, current-label and retained-snooze projection, and registration/boot validation. Widget updates are best effort after committed native changes; rendering never reconciles or schedules. See WIDGET.md.
+- **Unit-tested:**66 Android JVM tests passed, including11 new projection cases, with debug Kotlin/resource compilation.Final full host suite148/148 passes, including20 presentation/widget flows and dedicated palette/hidden-validation regressions; full strict analysis,47 Python helpers and actionlint pass. Native widget/launcher runtime verification remains pending CI. A debug-only, DUMP-protected eight-configuration RemoteViews inflation check is now required in emulator acceptance. Local device tool cannot open its AVD; no device-runtime pass inferred.
+- **Separate signing policy complete:** PR43 merged to mainf695155 after6/6 gates. Actual70ef490 API37 evidence50/50 includes locked fallback, unlocked custom playback,8 positive audio checks and cleared PIN/0 pending. Actual APK permanent signature/AAB verification passed. Existing v0.1.0 key/tag/assets preserved;0.1.1 publication must await its own gates.
+
 ## 2026-12-10 - Retry disposable-CI PIN-panel presentation without weakening unlock checks
 
 - **Partial emulator evidence:** API37 job149054722352/run48518440636 atf0d8fe8 completes48 successful checks, including real locked fallback/FGS/audio, then times out waiting for PIN entry. Captured state is RUNNING_LOCKED, keyguard showing/not occluded, launcher resumed. Cleanup subsequently unlocks and clears PIN,0 pending/no cleanup errors. The exact first-gesture timing is unconfirmed because its UI hierarchy was not retained; no completed alarm assertion failed. API26/36 and quality pass; iOS still pending at inspection.

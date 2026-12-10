@@ -18,6 +18,7 @@ class AlarmEditor extends ConsumerStatefulWidget {
 
 class _AlarmEditorState extends ConsumerState<AlarmEditor> {
   final _form = GlobalKey<FormState>();
+  final _optionsController = ExpansibleController();
   late final TextEditingController _label;
   late final TextEditingController _zone;
   late final AlarmOptionsDraft _options;
@@ -86,13 +87,17 @@ class _AlarmEditorState extends ConsumerState<AlarmEditor> {
 
   @override
   void dispose() {
+    _optionsController.dispose();
     _label.dispose();
     _zone.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
-    if (!_form.currentState!.validate()) return;
+    if (!_form.currentState!.validate()) {
+      _optionsController.expand();
+      return;
+    }
     if (_repeats && _weekdays.isEmpty) {
       setState(() => _recurrenceError = 'Choose at least one weekday.');
       return;
@@ -143,7 +148,7 @@ class _AlarmEditorState extends ConsumerState<AlarmEditor> {
     final confirmed = await confirmRemoval(
       context,
       title: 'Delete alarm?',
-      message: 'This alarm and its future rings will be removed. Playback history will be kept.',
+      message: 'Remove this alarm?',
     );
     if (!confirmed || !mounted) return;
     setState(() => _busy = true);
@@ -163,6 +168,25 @@ class _AlarmEditorState extends ConsumerState<AlarmEditor> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(widget.alarm == null ? 'New alarm' : 'Edit alarm'),
+      actions: [
+        if (widget.alarm case final alarm?)
+          PopupMenuButton<String>(
+            tooltip:
+                'Options for ${alarm.label.isEmpty ? 'alarm' : alarm.label}',
+            enabled: !_busy,
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'reselect',
+                child: Text('Shuffle next sound'),
+              ),
+            ],
+            onSelected: (_) => performAction(
+              context,
+              () => ref.read(alarmServiceProvider).reselectSound(alarm.id),
+              success: 'Next sound updated',
+            ),
+          ),
+      ],
     ),
     bottomNavigationBar: SafeArea(
       child: Padding(
@@ -221,8 +245,6 @@ class _AlarmEditorState extends ConsumerState<AlarmEditor> {
                         style: Theme.of(context).textTheme.displayLarge
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),
-                      const SizedBox(height: 4),
-                      const Text('Tap to set time'),
                     ],
                   ),
                 ),
@@ -236,11 +258,9 @@ class _AlarmEditorState extends ConsumerState<AlarmEditor> {
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(
               labelText: 'Alarm label',
-              hintText: 'A fresh start',
               prefixIcon: Icon(Icons.edit_outlined),
             ),
           ),
-          const SectionHeading('When to wake up'),
           SegmentedButton<bool>(
             segments: const [
               ButtonSegment(value: false, label: Text('Once')),
@@ -309,31 +329,40 @@ class _AlarmEditorState extends ConsumerState<AlarmEditor> {
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           const SizedBox(height: 16),
-          TextFormField(
-            controller: _zone,
-            decoration: const InputDecoration(
-              labelText: 'Time zone',
-              helperText: '“local” follows your device, or enter an IANA zone.',
-              hintText: 'Europe/Bucharest',
-            ),
-            validator: (value) {
-              final zone = value?.trim() ?? '';
-              if (zone == 'local' || zone == 'system') return null;
-              try {
-                tz.getLocation(zone);
-                return null;
-              } on tz.LocationNotFoundException {
-                return 'Use “local” or a valid IANA time zone';
-              }
-            },
+          ExpansionTile(
+            controller: _optionsController,
+            maintainState: true,
+            title: const Text('Sound & options'),
+            tilePadding: EdgeInsets.zero,
+            children: [
+              AlarmOptionsFields(draft: _options, snapshot: widget.snapshot),
+              TextFormField(
+                controller: _zone,
+                decoration: const InputDecoration(
+                  labelText: 'Time zone',
+                  helperText:
+                      '“local” follows your device, or enter an IANA zone.',
+                  hintText: 'Europe/Bucharest',
+                ),
+                validator: (value) {
+                  final zone = value?.trim() ?? '';
+                  if (zone == 'local' || zone == 'system') return null;
+                  try {
+                    tz.getLocation(zone);
+                    return null;
+                  } on tz.LocationNotFoundException {
+                    return 'Use “local” or a valid IANA time zone';
+                  }
+                },
+              ),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Alarm enabled'),
+                value: _enabled,
+                onChanged: (value) => setState(() => _enabled = value),
+              ),
+            ],
           ),
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Alarm enabled'),
-            value: _enabled,
-            onChanged: (value) => setState(() => _enabled = value),
-          ),
-          AlarmOptionsFields(draft: _options, snapshot: widget.snapshot),
           if (widget.alarm != null) ...[
             const SizedBox(height: 32),
             OutlinedButton.icon(

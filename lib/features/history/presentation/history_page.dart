@@ -17,10 +17,6 @@ class HistoryPage extends StatelessWidget {
     final sounds = {for (final sound in snapshot.sounds) sound.id: sound.name};
     return PageBody(
       children: [
-        const SectionHeading(
-          'Your morning soundtrack',
-          subtitle: 'A record of sounds that actually played.',
-        ),
         if (snapshot.nativeStatus['platform'] == 'ios')
           const NoticeCard(
             message: 'iOS may not report every delivered alarm. This history only includes playback confirmed by the device.',
@@ -28,8 +24,8 @@ class HistoryPage extends StatelessWidget {
         if (records.isEmpty)
           const EmptyState(
             icon: Icons.history_rounded,
-            title: 'A fresh start',
-            message: 'When an alarm plays, its sound will appear here. Scheduled sounds don’t count as plays.',
+            title: 'No history',
+            message: 'Played sounds appear here.',
           ),
         for (final entry in records)
           Card(

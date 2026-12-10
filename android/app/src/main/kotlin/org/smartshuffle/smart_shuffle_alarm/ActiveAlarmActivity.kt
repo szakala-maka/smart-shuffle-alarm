@@ -3,7 +3,7 @@ package org.smartshuffle.smart_shuffle_alarm
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Intent
-import android.graphics.Color
+import android.content.res.ColorStateList
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -50,10 +50,10 @@ class ActiveAlarmActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(40, 48, 40, 48)
-            setBackgroundColor(Color.rgb(17, 24, 39))
+            setBackgroundColor(getColor(R.color.widget_surface))
         }
-        clock = TextView(this).apply { textSize = 56f; setTextColor(Color.WHITE) }
-        label = TextView(this).apply { textSize = 26f; setTextColor(Color.WHITE); gravity = Gravity.CENTER }
+        clock = TextView(this).apply { textSize = 56f; setTextColor(getColor(R.color.widget_primary)) }
+        label = TextView(this).apply { textSize = 26f; setTextColor(getColor(R.color.widget_primary)); gravity = Gravity.CENTER }
         snooze = Button(this).apply {
             setOnClickListener { performAction(true) }
         }
@@ -72,6 +72,10 @@ class ActiveAlarmActivity : Activity() {
         for (view in listOf(clock, label, snooze, dismiss, open)) {
             layout.addView(view, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = 20 })
+        }
+        for (button in listOf(snooze, dismiss, open)) {
+            button.backgroundTintList = ColorStateList.valueOf(getColor(R.color.widget_accent))
+            button.setTextColor(getColor(R.color.widget_surface))
         }
         setContentView(layout)
         update()

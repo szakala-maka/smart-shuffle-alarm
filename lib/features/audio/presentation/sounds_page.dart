@@ -98,15 +98,6 @@ class _SoundsPageState extends ConsumerState<SoundsPage> {
   @override
   Widget build(BuildContext context) => PageBody(
     children: [
-      const SectionHeading(
-        'Sounds to start your day',
-        subtitle: 'Build a library that feels like you.',
-      ),
-      NoticeCard(
-        icon: Icons.offline_bolt_outlined,
-        message: 'Your alarms play from local audio. Imported files are copied and checked before they join your library.',
-      ),
-      const SizedBox(height: 16),
       Wrap(
         spacing: 12,
         runSpacing: 12,
@@ -136,7 +127,6 @@ class _SoundsPageState extends ConsumerState<SoundsPage> {
       ),
       SectionHeading(
         'Collections',
-        subtitle: 'Group sounds for a particular alarm.',
         trailing: IconButton(
           tooltip: 'Create collection',
           onPressed: () => _editCollection(),

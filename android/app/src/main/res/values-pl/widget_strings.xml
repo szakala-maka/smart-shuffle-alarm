@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Zegar i następny alarm</string>
+    <string name="widget_description">Zegar systemowy i następny alarm Smart Shuffle. Dotknij, aby otworzyć alarmy.</string>
+    <string name="widget_open_app">Otwórz Smart Shuffle Alarm</string>
+    <string name="widget_next_alarm">Następny alarm</string>
+    <string name="widget_no_alarm">Brak nadchodzących alarmów</string>
+    <string name="widget_snoozed">Drzemka do</string>
+    <string name="widget_ringing">Aktywny alarm</string>
+    <string name="widget_not_scheduled">Alarm wymaga uwagi</string>
+    <string name="widget_unavailable">Stan alarmu niedostępny</string>
+    <string name="widget_open_to_add">Dotknij, aby zarządzać alarmami</string>
+    <string name="widget_open_to_check">Otwórz aplikację i sprawdź alarmy</string>
+</resources>

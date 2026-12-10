@@ -59,6 +59,9 @@ void main() {
       await tester.runAsync(() => tester.tap(find.text('Save alarm')));
       await settleApp(tester);
       expect(harness.service.snapshot!.alarms.single.label, 'Weekend walk');
+      await reveal(tester, find.text('Weekend walk'), 250);
+      await tester.runAsync(() => tester.tap(find.text('Weekend walk')));
+      await settleApp(tester);
       await reveal(tester, find.byTooltip('Options for Weekend walk'), 250);
       await tester.runAsync(
         () => tester.tap(find.byTooltip('Options for Weekend walk')),
@@ -72,17 +75,69 @@ void main() {
         ),
         isTrue,
       );
-      await reveal(tester, find.text('Weekend walk'), 250);
-      await tester.runAsync(() => tester.tap(find.text('Weekend walk')));
-      await settleApp(tester);
       await reveal(tester, find.text('Delete alarm'), 400);
       await tester.runAsync(() => tester.tap(find.text('Delete alarm')));
       await settleApp(tester);
       await tester.runAsync(() => tester.tap(find.text('Delete')));
       await settleApp(tester);
       expect(harness.service.snapshot!.alarms, isEmpty);
-      expect(find.text('Your next morning starts here'), findsOneWidget);
+      expect(find.text('No alarms'), findsOneWidget);
       await close(tester);
+    },
+  );
+
+  presentationTest(
+    'saving reveals an invalid advanced field after options are collapsed',
+    (tester, harness) async {
+      await launch(tester, harness);
+      await tester.tap(find.byTooltip('Add alarm'));
+      await settleApp(tester);
+      await reveal(tester, find.text('Sound & options'), 250);
+      await tester.tap(find.text('Sound & options'));
+      await settleApp(tester);
+      await reveal(
+        tester,
+        find.widgetWithText(TextFormField, 'Time zone'),
+        300,
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Time zone'),
+        'Unknown/Zone',
+      );
+      FocusManager.instance.primaryFocus?.unfocus();
+      await settleApp(tester);
+      await tester.ensureVisible(find.text('Sound & options'));
+      await settleApp(tester);
+      expect(find.text('Sound & options').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('Sound & options'));
+      await settleApp(tester);
+      expect(
+        tester
+            .widget<ExpansionTile>(find.byType(ExpansionTile))
+            .controller!
+            .isExpanded,
+        isFalse,
+      );
+      await tester.tap(find.text('Save alarm'));
+      await settleApp(tester);
+      expect(
+        tester
+            .widget<ExpansionTile>(find.byType(ExpansionTile))
+            .controller!
+            .isExpanded,
+        isTrue,
+      );
+      await reveal(
+        tester,
+        find.widgetWithText(TextFormField, 'Time zone'),
+        300,
+      );
+      expect(
+        find.text('Use “local” or a valid IANA time zone'),
+        findsOneWidget,
+      );
+      expect(harness.service.snapshot!.alarms, isEmpty);
+      expect(tester.takeException(), isNull);
     },
   );
 
@@ -105,6 +160,9 @@ void main() {
       await launch(tester, harness);
       await reveal(tester, find.text('Morning walk'), 250);
       await tester.runAsync(() => tester.tap(find.text('Morning walk')));
+      await settleApp(tester);
+      await reveal(tester, find.text('Sound & options'), 250);
+      await tester.runAsync(() => tester.tap(find.text('Sound & options')));
       await settleApp(tester);
       await reveal(
         tester,
@@ -252,18 +310,18 @@ void main() {
       harness.platform.failSchedule = true;
       await tester.runAsync(() => harness.service.saveAlarm(morningAlarm()));
       await launch(tester, harness);
-      expect(find.text('SCHEDULE NEEDS ATTENTION'), findsOneWidget);
+      expect(find.text('Alarms may not ring'), findsOneWidget);
       expect(harness.service.snapshot!.schedulingPending, isTrue);
       harness.platform.failSchedule = false;
-      await reveal(tester, find.text('Retry scheduling'), 250);
-      await tester.runAsync(() => tester.tap(find.text('Retry scheduling')));
+      await reveal(tester, find.text('Retry'), 250);
+      await tester.runAsync(() => tester.tap(find.text('Retry')));
       await waitForApp(
         tester,
         () => !harness.service.snapshot!.schedulingPending,
       );
       expect(harness.service.snapshot!.schedulingPending, isFalse);
       expect(harness.platform.entries, isNotEmpty);
-      expect(find.text('NEXT WAKE-UP'), findsOneWidget);
+      expect(find.text('Alarms may not ring'), findsNothing);
       await close(tester);
     },
   );
@@ -305,7 +363,7 @@ void main() {
       expect(find.text('Couldn’t open your alarms'), findsOneWidget);
       await tester.runAsync(() => tester.tap(find.text('Try again')));
       await settleApp(tester);
-      expect(find.text('Your next morning starts here'), findsOneWidget);
+      expect(find.text('No alarms'), findsOneWidget);
     } finally {
       await close(tester);
       await tester.runAsync(service.dispose);
@@ -319,7 +377,7 @@ void main() {
       await launch(tester, harness);
       await tester.runAsync(() => tester.tap(find.text('History')));
       await settleApp(tester);
-      expect(find.text('A fresh start'), findsOneWidget);
+      expect(find.text('No history'), findsOneWidget);
       expect(
         harness.service.snapshot!.history.values.every(
           (h) => h.records.isEmpty,
@@ -399,14 +457,14 @@ void main() {
     await launch(tester, harness);
     await tester.runAsync(() => tester.tap(find.text('History')));
     await settleApp(tester);
-    expect(find.text('A fresh start'), findsNothing);
+    expect(find.text('No history'), findsNothing);
     expect(find.textContaining('Morning walk'), findsOneWidget);
     expect(harness.service.snapshot!.history['morning']!.records, hasLength(1));
     await close(tester);
   });
 
   presentationTest(
-    'resume refreshes once and the countdown never reconciles on ticks',
+    'resume refreshes once and the alarm list has no background timer',
     (tester, harness) async {
       await launch(tester, harness);
       final initialCalls = harness.platform.statusCalls;
@@ -431,7 +489,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await launch(tester, harness);
       expect(tester.takeException(), isNull);
-      await tester.runAsync(() => tester.tap(find.text('Add alarm')));
+      await tester.runAsync(() => tester.tap(find.byTooltip('Add alarm')));
       await settleApp(tester);
       expect(find.text('Save alarm'), findsOneWidget);
       expect(tester.takeException(), isNull);

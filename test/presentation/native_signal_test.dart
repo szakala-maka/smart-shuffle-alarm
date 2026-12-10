@@ -41,7 +41,7 @@ void main() {
       await settleApp(tester);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await settleApp(tester);
-      await tester.tap(find.text('Add alarm'));
+      await tester.tap(find.byTooltip('Add alarm'));
       await settleApp(tester);
       expect(find.text('Save alarm'), findsOneWidget);
 

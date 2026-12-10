@@ -1,5 +1,13 @@
 # Recovery Notes
 
+## 2026-12-10 - System colours, compact alarms and native Android widget
+
+- Active user request (Polish): use system accents, simplify/remove Schedule presentation and add widget. Work on feature/system-colors-simple-alarms-widget; issue46/milestonev0.1.1; source version0.1.1+2. Native child complete. Parent owns Git/memory/validation. Optional widget preference unanswered; implemented clock/next alarm by default.
+- New sources: lib/core/presentation/system_colors.dart; simplified home/forms/settings; Android AlarmWidgetProvider/NativeWidgetProjection/resources plus debug-only DebugWidgetChecks; docs/WIDGET.md. No separate scheduler in widget, no alarm-channel handler replacement. Existing signing credential backup/pin reused, no new key.
+- Evidence: final148/148 Dart tests (20 presentation/widget flows),66 JVM/debug Kotlin/resources, strict full analysis,47 Python helpers/actionlint pass. Ignored host screenshots reviewed in both themes; not device evidence. Native widget8-case inflation added to CI, not yet run on device. Local Device open fails missing cmdline-tools/latest avdmanager and then unavailable AVD; no global SDK changes or alternate UI driving.
+- PR43 now merged as mainf6951557f779d1b05a32a3f3d7b09e0f6bc3ba30 with6/6 green, preserved branch and unwatched. Actual70 API37 report50/50, positive8 audio, cleared PIN0 pending; latest Android signer verification passes. No need rewatch/retest/reissue key. Prior checkpoints below are historical.
+- Next: publish neutral feature commit rebased onto origin/mainf695155 (old base70ef490), create PR closing46. Local checks above pass; no further source changes are planned. Required6 gates, inspect widget/API evidence, squash preserving branches, publish v0.1.1 signed prerelease after gates. Keep v0.1.0 tag/assets unchanged. Never run provisioning main or print credentials.
+
 Current resume pointer. Older checkpoints: [historical archive](archive/RECOVERY_NOTES-2026-12-04-before-f232319.md). Facts: CURRENT_STATE.md; decisions: DECISION_LOG.md; evidence: RESEARCH_LOG.md.
 
 ## 2026-12-10 - Fix API37 keyguard readiness; hosted signing now passes
@@ -13,6 +21,8 @@ Current resume pointer. Older checkpoints: [historical archive](archive/RECOVERY
 
 ## Next recommended step
 
-Review/commit tool/android_keyguard_readiness.py, its7 unit tests, android_acceptance integration and related docs/memory;47 helper tests/compile/actionlint/diff pass. Helper retries presentation with2s spacing inside original30s deadline, same PIN IDs, no typing before true field, no weakened locked/custom/audio checks, separate scenario/cleanup XML. Failure artifact build/qa/ci-api37-f0d8fe8 proves locked playback; cleanup succeeded,0 pending. Exact first-gesture timing remains hypothesis. Bug45 filed/linked; update PR43 with Fixes#44 and Fixes#45 after push. Link push as next call, never rewatch/list/poll existing watched PR.
+Existing PR43 watch persists; do not rewatch/list/poll. Neutral readiness-fix commit70ef49003b044a939279a77210620aff51726cbd pushed/linked; PR body has Fixes#44 and Fixes#45. Authoritative read:ready/mergeable/behind0/unresolved0, all6 pending. Latest runs: Android48523880861/job149073415075, quality48523881081, devices48523880854 (API37 job149073415721), iOS48523880822. PR artifacts use synthetic merge SHA names: use actual workflow artifact metadata/log names, not an assumed PR-head suffix.
 
-After fresh6 gates pass, inspect actual API37 full post-unlock custom/audio/clean PIN evidence and latest Android signer verification, then authorized squash preserving branches. Never regenerate key/re-sign/re-upload published files absent new concern. No user approval/credentials/device action needed. Current user goal remains pending protected CI/merge/main verification.
+47 helper tests/compile/actionlint/diff/memory audit pass. Helper retries presentation with2s spacing inside original30s deadline, same PIN IDs, no typing before true field, no weakened locked/custom/audio checks, separate scenario/cleanup XML. Failure artifact build/qa/ci-api37-f0d8fe8 proves locked playback; cleanup succeeded,0 pending. Exact first-gesture timing remains hypothesis. CI signing f0 artifacts already inspected: build/qa/ci-signed-artifacts-f0d8fe8.json matches permanent pin and16KB alignment; no new signer/key actions needed.
+
+After fresh6 gates pass, inspect actual API37 full post-unlock custom/audio/clean PIN evidence and latest Android signer verification, then authorized squash preserving branches. Never regenerate key/re-sign/re-upload published files absent new concern. No user approval/credentials/device action needed. Goal remains pending protected CI/merge/main verification. Only post-push checkpoint metadata may be uncommitted; preserve it without another source/PR cycle solely for transient status.
