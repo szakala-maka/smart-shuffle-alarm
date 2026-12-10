@@ -322,8 +322,11 @@ try:
     fixture("schedule", {"entries": [], "alarms": []})
     widget = status("widget")
     evidence["widgetRendering"] = widget
-    check("Native home widget is registered and RemoteViews render in eight configurations",
-          widget.get("providerFound") is True and len(widget.get("rendered", [])) == 8 and
+    check("Three native home widgets are registered and RemoteViews render in 24 configurations",
+          widget.get("providerFound") is True and len(widget.get("providers", [])) == 3 and
+          len(widget.get("rendered", [])) == 24 and
+          {case.get("variant") for case in widget["rendered"]} == {"CLOCK", "NEXT_ALARM", "CLOCK_AND_ALARM"} and
+          set(widget.get("alarmStates", [])) == {"NONE", "NEXT", "SNOOZED", "RINGING", "NOT_SCHEDULED"} and
           widget.get("model") == "NONE", widget)
     if api >= 31:
         shell("appops", "set", PACKAGE, "SCHEDULE_EXACT_ALARM", "deny")

@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-10 - Three native widget choices (in verification)
+
+- User requested several widgets. Added standalone Clock (2x1) and Next alarm (2x2) picker entries alongside Clock and next alarm (3x2). All use the system palette and share persisted native data/refresh. Existing combined-widget identity remains stable. Standalone clocks avoid alarm storage and permissions; unregistered alarms do not receive a large confirmed time.
+- Native device checks expand from8 to24 variant/theme/size/locale cases plus five alarm states. Launcher coexistence, tap/resizing/TalkBack and actual rendering remain pending device evidence.66 native JVM tests and debug Kotlin/resource compilation pass;47 helper tests and resource/syntax/parity checks pass. Flutter source is unchanged from the148-test result below.
+
 ## 2026-12-10 - System-colour alarm list and native home widget (in verification)
 
 - Source0.1.1+2 removes the Schedule/countdown hero, slogans, enabled counters and repeated explanations. The main view is a time-sorted alarm list with toggles; editing retains recurrence, overrides, validation and manual shuffle. Extra options/platform notes are collapsed. Android12+ uses the OS primary/secondary/neutral palette in both themes and on resume; unsupported platforms retain a readable fallback. Pinned dynamic_color1.8.1 is the only dependency addition.

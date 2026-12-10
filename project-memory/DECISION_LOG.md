@@ -1,5 +1,12 @@
 # Decision Log
 
+## 2026-12-10 - Offer several home-screen widget variants
+
+- User answered the optional layout question with a request for several widgets, superseding the earlier single-clock default.
+- Decision: offer three independent Android picker entries: Clock (2x1), Next alarm (2x2), Clock and next alarm (3x2). Shared native registration/projection/refresh remains the source of truth; each has its own layout/metadata and can coexist with the others.
+- Rationale: separate picker choices avoid another configuration screen in the simplified app. Keep the existing combined provider identity so installed combined widgets are preserved. Standalone clocks have no alarm-storage/permission dependency; next-alarm widgets hide unconfirmed times.
+- Risks/validation: shared observer cleanup must account for other variants; native inflation and registration checks cover all three types in24 configurations plus five alarm states. Launcher placement/taps/resizing remain device verification, not established by pure projection tests. Revisit if the user asks for alarm toggles, an analog clock, or more layout choices.
+
 ## 2026-12-10 - Use system colours and an alarm-first interface
 
 - User direction: remove the Schedule presentation and excess text; keep a native-clock-like alarm list and add a widget.

@@ -21,14 +21,23 @@ import java.util.Date
 import java.util.Locale
 
 /** Native launcher widget; neither a Flutter engine nor a custom clock timer is needed. */
-class AlarmWidgetProvider : AppWidgetProvider() {
+open class AlarmWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = refresh(context)
 
     override fun onAppWidgetOptionsChanged(
         context: Context, manager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle
     ) = refresh(context)
 
-    override fun onDisabled(context: Context) = releaseConfigurationObserver(context)
+    override fun onDisabled(context: Context) {
+        // Android invokes this per provider type. Other variants may still be installed.
+        try {
+            if (installed(context, AppWidgetManager.getInstance(context)).isEmpty()) {
+                releaseConfigurationObserver(context)
+            }
+        } catch (error: Exception) {
+            Log.w(TAG, "Widget removal check failed", error)
+        }
+    }
 
     override fun onReceive(context: Context, intent: Intent) {
         try {
@@ -42,6 +51,22 @@ class AlarmWidgetProvider : AppWidgetProvider() {
     companion object {
         private const val TAG = "SmartShuffleWidget"
         private var configurationReceiver: BroadcastReceiver? = null
+        internal enum class Variant(val layout: Int, val compactBelow: Int) {
+            CLOCK_AND_ALARM(R.layout.alarm_widget, 140),
+            CLOCK(R.layout.clock_widget, 120),
+            NEXT_ALARM(R.layout.next_alarm_widget, 140)
+        }
+
+        internal val providers = linkedMapOf(
+            AlarmWidgetProvider::class.java to Variant.CLOCK_AND_ALARM,
+            ClockWidgetProvider::class.java to Variant.CLOCK,
+            NextAlarmWidgetProvider::class.java to Variant.NEXT_ALARM
+        )
+
+        private fun installed(context: Context, manager: AppWidgetManager): List<Pair<Int, Variant>> =
+            providers.flatMap { (provider, variant) ->
+                manager.getAppWidgetIds(ComponentName(context, provider)).map { it to variant }
+            }
         private val refreshActions = setOf(
             Intent.ACTION_LOCKED_BOOT_COMPLETED, Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED,
@@ -59,16 +84,19 @@ class AlarmWidgetProvider : AppWidgetProvider() {
         internal fun refresh(context: Context, snapshot: JSONObject? = null) {
             try {
                 val manager = AppWidgetManager.getInstance(context)
-                val ids = manager.getAppWidgetIds(ComponentName(context, AlarmWidgetProvider::class.java))
-                if (ids.isEmpty()) return
+                val widgets = installed(context, manager)
+                if (widgets.isEmpty()) return
                 observeConfiguration(context)
-                val state = snapshot ?: AlarmEngine.widgetSnapshot(context)
-                val exact = Build.VERSION.SDK_INT < 31 ||
-                    context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
-                val model = NativeWidgetProjection.project(state, System.currentTimeMillis(), exact, bootCount(context))
-                for (id in ids) {
+                // A standalone clock has no dependency on alarm storage or permissions.
+                val model = if (widgets.any { it.second != Variant.CLOCK }) {
+                    val state = snapshot ?: AlarmEngine.widgetSnapshot(context)
+                    val exact = Build.VERSION.SDK_INT < 31 ||
+                        context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+                    NativeWidgetProjection.project(state, System.currentTimeMillis(), exact, bootCount(context))
+                } else NativeWidgetProjection.Model(NativeWidgetProjection.Kind.NONE)
+                for ((id, variant) in widgets) {
                     try {
-                        manager.updateAppWidget(id, views(context, model, manager.getAppWidgetOptions(id)))
+                        manager.updateAppWidget(id, views(context, model, manager.getAppWidgetOptions(id), variant))
                     } catch (error: Exception) {
                         Log.w(TAG, "Widget update failed", error)
                     }
@@ -117,12 +145,13 @@ class AlarmWidgetProvider : AppWidgetProvider() {
         private fun showUnavailable(context: Context) {
             try {
                 val manager = AppWidgetManager.getInstance(context)
-                val ids = manager.getAppWidgetIds(ComponentName(context, AlarmWidgetProvider::class.java))
-                for (id in ids) {
+                for ((id, variant) in installed(context, manager)) {
                     val view = views(context, NativeWidgetProjection.Model(NativeWidgetProjection.Kind.NONE),
-                        manager.getAppWidgetOptions(id))
-                    view.setTextViewText(R.id.widget_status, context.getString(R.string.widget_unavailable))
-                    view.setTextViewText(R.id.widget_detail, context.getString(R.string.widget_open_to_check))
+                        manager.getAppWidgetOptions(id), variant)
+                    if (variant != Variant.CLOCK) {
+                        view.setTextViewText(R.id.widget_status, context.getString(R.string.widget_unavailable))
+                        view.setTextViewText(R.id.widget_detail, context.getString(R.string.widget_open_to_check))
+                    }
                     manager.updateAppWidget(id, view)
                 }
             } catch (error: Exception) {
@@ -130,18 +159,23 @@ class AlarmWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        internal fun views(context: Context, model: NativeWidgetProjection.Model, options: Bundle): RemoteViews {
-            val view = RemoteViews(context.packageName, R.layout.alarm_widget)
+        internal fun views(
+            context: Context, model: NativeWidgetProjection.Model, options: Bundle,
+            variant: Variant = Variant.CLOCK_AND_ALARM
+        ): RemoteViews {
+            val view = RemoteViews(context.packageName, variant.layout)
             // TextClock chooses the user's 12/24-hour preference and updates itself in the host.
             val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
-            view.setCharSequence(R.id.widget_clock, "setFormat12Hour", DateFormat.getBestDateTimePattern(locale, "hm"))
-            view.setCharSequence(R.id.widget_clock, "setFormat24Hour", DateFormat.getBestDateTimePattern(locale, "Hm"))
-            view.setCharSequence(R.id.widget_date, "setFormat12Hour", DateFormat.getBestDateTimePattern(locale, "EEE d MMM"))
-            view.setCharSequence(R.id.widget_date, "setFormat24Hour", DateFormat.getBestDateTimePattern(locale, "EEE d MMM"))
-            val compact = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 160) < 140
-            view.setViewVisibility(R.id.widget_date, if (compact) View.GONE else View.VISIBLE)
-            view.setTextViewTextSize(R.id.widget_clock, android.util.TypedValue.COMPLEX_UNIT_SP, if (compact) 28f else 42f)
-            view.setInt(R.id.widget_detail, "setMaxLines", if (compact) 1 else 2)
+            val compact = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 160) < variant.compactBelow
+            if (variant != Variant.NEXT_ALARM) {
+                view.setCharSequence(R.id.widget_clock, "setFormat12Hour", DateFormat.getBestDateTimePattern(locale, "hm"))
+                view.setCharSequence(R.id.widget_clock, "setFormat24Hour", DateFormat.getBestDateTimePattern(locale, "Hm"))
+                view.setCharSequence(R.id.widget_date, "setFormat12Hour", DateFormat.getBestDateTimePattern(locale, "EEE d MMM"))
+                view.setCharSequence(R.id.widget_date, "setFormat24Hour", DateFormat.getBestDateTimePattern(locale, "EEE d MMM"))
+                view.setViewVisibility(R.id.widget_date, if (compact) View.GONE else View.VISIBLE)
+                view.setTextViewTextSize(R.id.widget_clock, android.util.TypedValue.COMPLEX_UNIT_SP, if (compact) 28f else 42f)
+            }
+            if (variant != Variant.CLOCK) view.setInt(R.id.widget_detail, "setMaxLines", if (compact) 1 else 2)
             val padding = ((if (compact) 12 else 16) * context.resources.displayMetrics.density).toInt()
             view.setViewPadding(R.id.widget_root, padding, padding, padding, padding)
             val status = context.getString(when (model.kind) {
@@ -161,8 +195,28 @@ class AlarmWidgetProvider : AppWidgetProvider() {
                 NativeWidgetProjection.Kind.NOT_SCHEDULED -> context.getString(R.string.widget_open_to_check)
                 else -> listOfNotNull(time, model.label.takeIf { it.isNotBlank() }).joinToString(" · ")
             }
-            view.setTextViewText(R.id.widget_status, status)
-            view.setTextViewText(R.id.widget_detail, detail)
+            if (variant != Variant.CLOCK) {
+                view.setTextViewText(R.id.widget_status, status)
+                view.setTextViewText(R.id.widget_detail, detail)
+            }
+            if (variant == Variant.NEXT_ALARM) {
+                // An unregistered plan is not displayed as a confirmed alarm time.
+                val confirmed = model.kind in setOf(NativeWidgetProjection.Kind.NEXT,
+                    NativeWidgetProjection.Kind.SNOOZED, NativeWidgetProjection.Kind.RINGING)
+                val alarmTime = if (confirmed) model.fireAtMs?.let {
+                    DateFormat.getTimeFormat(context).format(Date(it))
+                } else null
+                view.setTextViewText(R.id.widget_alarm_time, alarmTime ?: context.getString(R.string.widget_no_time))
+                view.setTextViewTextSize(R.id.widget_alarm_time, android.util.TypedValue.COMPLEX_UNIT_SP,
+                    if (compact) 28f else 42f)
+                // The large time already identifies the occurrence; keep its detail concise.
+                if (confirmed && model.fireAtMs != null) {
+                    val day = DateFormat.format(DateFormat.getBestDateTimePattern(locale, "EEE d MMM"),
+                        Date(model.fireAtMs)).toString()
+                    view.setTextViewText(R.id.widget_detail,
+                        listOfNotNull(day, model.label.takeIf { it.isNotBlank() }).joinToString(" · "))
+                }
+            }
             val open = PendingIntent.getActivity(context, 0,
                 Intent(context, MainActivity::class.java).setAction("org.smartshuffle.widget.OPEN")
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),

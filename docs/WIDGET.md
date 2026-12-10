@@ -1,9 +1,16 @@
-# Android home-screen widget
+# Android home-screen widgets
 
-Add **Clock and next alarm** from the launcher's widget picker. The native widget
-shows the system clock, date, and next Smart Shuffle alarm. Tap anywhere to open
-the app. Resize it horizontally or vertically; the shorter layout omits the date
-and uses a single detail line. Enlarge it for long labels or larger system fonts.
+Choose a variant from the launcher's widget picker:
+
+- **Clock**: a small live system clock, with the date when enlarged (2x1 by default).
+- **Next alarm**: a large alarm time and short date/label, without a live clock (2x2).
+- **Clock and next alarm**: the live clock, date and upcoming alarm together (3x2).
+
+Each is a separate picker entry; multiple copies and different variants can
+coexist. Tap anywhere to open the app. All resize horizontally and vertically;
+short layouts omit the clock's date or shorten alarm details. Enlarge them for
+long labels or larger system fonts. The next-alarm variant shows a placeholder
+instead of a confirmed time if registration is missing or there is no alarm.
 English and Polish status strings are included, and clock/date formats follow
 the device locale and 12/24-hour preference.
 
@@ -14,9 +21,11 @@ text rather than a frozen content description on the widget container.
 
 ## Native data and updates
 
-`AlarmWidgetProvider` renders `RemoteViews` containing Android `TextClock`s.
-The host updates the clocks; `updatePeriodMillis` is zero and there is no custom
-per-minute timer, service, network access, or Flutter engine for this widget.
+`AlarmWidgetProvider`, `ClockWidgetProvider` and `NextAlarmWidgetProvider` share
+one renderer and refresh path. Clock variants use Android `TextClock`s. The host
+updates them; `updatePeriodMillis` is zero and there is no custom per-minute timer,
+service, network access, or Flutter engine. When only standalone clocks are
+installed, refresh does not read alarm storage or alarm permissions.
 
 `NativeWidgetProjection` reads the persisted device-protected plan without
 changing it. Active alarms take priority. Regular upcoming alarms require an
@@ -32,8 +41,10 @@ guarantee of audible delivery. Unknown boot metadata, legacy registration state,
 denied grants, and failed registrations show **Alarm needs attention** until
 successful native reconciliation. The widget never reconciles or arms alarms.
 
-Every successful `NativePlanStore.write` requests a best-effort refresh using
-that committed snapshot, including the final registration results from `arm`.
+Every successful `NativePlanStore.write` requests a best-effort refresh of every
+installed variant using that committed snapshot, including final registration
+results from `arm`. Removing the last instance of one variant keeps the shared
+configuration observer alive while another variant remains installed.
 Passing the snapshot avoids a persistence/render recursion. Launcher updates
 obtain a read-only snapshot under the engine's transition lock. Widget failures
 are caught and logged so they cannot fail persistence or ringing. A store read
@@ -66,10 +77,12 @@ wallpaper/day-night updates, process-dead transitions and reboot presentation
 require device/launcher verification; pure projection tests do not establish
 those behaviors.
 
-The DUMP-protected debug-only `widget` fixture also checks provider registration
-and applies the production RemoteViews on Android in eight combinations of
+The DUMP-protected debug-only `widget` fixture checks all three provider registrations
+and applies production RemoteViews on Android in 24 combinations of variant,
 light/dark mode, compact/tall size and English/Polish locale, with 1.5x fonts.
-The API26/36/37 acceptance runner requires all eight cases. This checks native
+It checks the five alarm states separately, including hidden unconfirmed times,
+and verifies that the clock-only layout contains no alarm details. The
+API26/36/37 acceptance runner requires all cases. This checks native
 inflation and remote method compatibility; it does not install a widget on a
 launcher or establish tap/resize/TalkBack behavior there.
 

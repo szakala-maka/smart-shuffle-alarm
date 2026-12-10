@@ -14,7 +14,7 @@ The current request simplifies the app to an alarm list, follows system colours,
 
 | Work | Status | Next action | Canonical source |
 | --- | --- | --- | --- |
-| Smart Shuffle Alarm | Signed v0.1.0 available; system-colour UI/widget update in progress | Validate and publish signed v0.1.1 after required gates; signing policy PR43 merged | CURRENT_STATE.md / docs/PROGRESS.md |
+| Smart Shuffle Alarm | Signed v0.1.0 available; system-colour UI/widget update in progress | PR47 protected CI, then signed v0.1.1; signing policy PR43 merged | CURRENT_STATE.md / docs/PROGRESS.md |
 
 Smart Shuffle Alarm v0.1.0 is available as a public prerelease. It includes native
 alarms, configurable shuffle, imports/collections/history, and optional licensed

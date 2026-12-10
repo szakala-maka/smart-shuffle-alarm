@@ -1,5 +1,12 @@
 # Research Log
 
+## 2026-12-10 - Extend PR47 with three widget choices
+
+- Follow-up user direction: make several widgets. Added separate ClockWidgetProvider and NextAlarmWidgetProvider plus layouts/metadata/English-Polish picker names; existing AlarmWidgetProvider identity preserved for the combined variant. A common refresh enumerates all registered variants, and removing one provider's final widget leaves the configuration observer active if another variant remains.
+- Standalone clock rendering avoids reading alarm storage/permissions when no alarm variants are installed. Next-alarm rendering uses the occurrence time and shows a placeholder for NONE/NOT_SCHEDULED. No Flutter or scheduling semantics changed;0.1.1+2 and permanent signing identity retained.
+- Debug-only device check now requires all3 registrations,24 variant/theme/size/locale cases at1.5x font and five confirmed/unconfirmed alarm states. It verifies clock-only absence of alarm text and next-only absence of a live clock. Device execution and launcher behavior remain pending current-head CI.
+- XML parsing/string parity/Python syntax/diff checks pass;47 Python helpers pass. Local `android/gradlew :app:testDebugUnitTest --no-daemon` passes66/66 with debug Kotlin/resources compiled (4m4s). Existing148 Dart pass applies to unchanged Flutter sources; no repeated full host suite solely for native/layout changes. Prior984db88 PR47 read before edits:quality and Android passed,4 platform/emulator gates pending, no failure.
+
 ## 2026-12-10 - Compact UI and native widget implementation
 
 - Branch feature/system-colors-simple-alarms-widget initially based70ef490. User requested system accents, fewer descriptions, no Schedule panel, native-like alarm list and a widget. New issue46/milestonev0.1.1 track this scope. Source version0.1.1+2; existing permanent signing key/pin preserved.

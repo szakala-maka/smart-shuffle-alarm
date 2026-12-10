@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_name">Zegar i następny alarm</string>
+    <string name="widget_clock_name">Zegar</string>
+    <string name="widget_clock_description">Zegar systemowy, z datą po powiększeniu.</string>
+    <string name="widget_next_name">Następny alarm</string>
+    <string name="widget_next_description">Następny alarm Smart Shuffle, bez zegara.</string>
+    <string name="widget_no_time">—:—</string>
     <string name="widget_description">Zegar systemowy i następny alarm Smart Shuffle. Dotknij, aby otworzyć alarmy.</string>
     <string name="widget_open_app">Otwórz Smart Shuffle Alarm</string>
     <string name="widget_next_alarm">Następny alarm</string>

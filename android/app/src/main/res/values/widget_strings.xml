@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_name">Clock and next alarm</string>
+    <string name="widget_clock_name">Clock</string>
+    <string name="widget_clock_description">System clock, with the date when enlarged.</string>
+    <string name="widget_next_name">Next alarm</string>
+    <string name="widget_next_description">The next Smart Shuffle alarm, without a clock.</string>
+    <string name="widget_no_time">—:—</string>
     <string name="widget_description">System clock and the next Smart Shuffle alarm. Tap to open alarms.</string>
     <string name="widget_open_app">Open Smart Shuffle Alarm</string>
     <string name="widget_next_alarm">Next alarm</string>

@@ -29,6 +29,24 @@
             android:directBootAware="true"
             android:stopWithTask="false"
             android:foregroundServiceType="mediaPlayback" />
+        <receiver android:name=".ClockWidgetProvider"
+            android:exported="false"
+            android:directBootAware="true"
+            android:label="@string/widget_clock_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/clock_widget_info" />
+        </receiver>
+        <receiver android:name=".NextAlarmWidgetProvider"
+            android:exported="false"
+            android:directBootAware="true"
+            android:label="@string/widget_next_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/next_alarm_widget_info" />
+        </receiver>
         <receiver
             android:name=".AlarmWidgetProvider"
             android:exported="false"
