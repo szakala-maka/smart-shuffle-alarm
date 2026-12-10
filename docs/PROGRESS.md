@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-10 - Resolve CI SDK manager by SDK location
+
+- **CI execution observed, verification incomplete:** Android run48516304544/job149047162976 atbc16e77 built release APK/AAB with the configured permanent-key environment, then failed the verifier-tools installation with `sdkmanager: command not found`/exit127. Signature verification and packaging were not executed; no CI-signing-verification pass is claimed. Published signed files and permanent key remain unchanged.
+- Fix only the command location: invoke ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager explicitly rather than relying on PATH. Actionlint and diff whitespace checks pass. No app, dependency, key, certificate-pin or artifact changes; existing40 helper-test and real signed-download results remain applicable. Hosted installation/signature/pin/alignment checks must pass on the corrected head. Tracks [issue44](https://github.com/szakala-maka/smart-shuffle-alarm/issues/44), closed only after the fix merges.
+
 ## 2026-12-10 - Signed Android APK/AAB published and downloaded verification passes
 
 - User explicitly authorized creating a new permanent key after declining existing-keystore entry. Provisioned one RSA4096/SHA256withRSA release identity with100-year certificate validity; private JKS/password backup stays outside Git, credential backup protected by Windows user DPAPI. All4 GitHub Actions signing secrets configured via stdin without printing values. No further key generation or rotation is needed.

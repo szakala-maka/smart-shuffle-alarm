@@ -67,7 +67,7 @@ jobs:
       - run: flutter build appbundle --release
       - name: Install pinned signature verification tools
         if: env.ANDROID_KEYSTORE_PATH != ''
-        run: sdkmanager 'build-tools;37.0.0'
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0"'
       - name: Verify signed release artifacts
         if: env.ANDROID_KEYSTORE_PATH != ''
         run: |
