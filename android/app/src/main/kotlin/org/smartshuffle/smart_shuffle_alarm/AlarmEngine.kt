@@ -384,6 +384,8 @@ internal object AlarmEngine {
         val fullScreen = Build.VERSION.SDK_INT < 34 || notifications.canUseFullScreenIntent()
         return mapOf(
             "platform" to "android", "exactAlarms" to exact,
+            "exactAlarmPermission" to if (Build.VERSION.SDK_INT >= 33) "use_exact_alarm"
+                else if (Build.VERSION.SDK_INT >= 31) "schedule_exact_alarm" else "not_required",
             "nativeRevision" to NativeStateRevision.current(state),
             "notifications" to (notificationPermission && notifications.areNotificationsEnabled() && channelEnabled),
             "notificationPermission" to notificationPermission, "notificationChannelEnabled" to channelEnabled,

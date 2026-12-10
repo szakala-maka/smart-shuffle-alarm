@@ -30,6 +30,8 @@ jobs:
         include:
           - api: 26
             sdk: '26'
+          - api: 32
+            sdk: '32'
           - api: 36
             sdk: '36'
           - api: 37
@@ -78,7 +80,7 @@ jobs:
           script: |
             adb install -r -t "$ANDROID_EMULATOR_APK"
             if [ '${{ matrix.api }}' -ge 33 ]; then adb shell pm grant org.smartshuffle.smart_shuffle_alarm android.permission.POST_NOTIFICATIONS; fi
-            if [ '${{ matrix.api }}' -ge 31 ]; then adb shell appops set org.smartshuffle.smart_shuffle_alarm SCHEDULE_EXACT_ALARM allow; fi
+            if [ '${{ matrix.api }}' -ge 31 ] && [ '${{ matrix.api }}' -le 32 ]; then adb shell appops set org.smartshuffle.smart_shuffle_alarm SCHEDULE_EXACT_ALARM allow; fi
             flutter test integration_test/app_flow_test.dart -d emulator-5554 --no-pub --timeout 180s
             python3 tool/android_acceptance.py --serial emulator-5554 --apk "$ANDROID_EMULATOR_APK" --reboot --disposable-ci ${{ (matrix.api >= 36 || inputs.direct_boot) && '--direct-boot' || '' }}
       - name: Verify required boot evidence was produced
@@ -105,7 +107,7 @@ jobs:
           if report['api'] >= 37:
               phases = ('foreground-ring', 'background-ring', 'process-death-ring',
                         'snooze-ring', 'missing-file-fallback', 'reboot-ring',
-                        'locked-boot-ring', 'unlocked-custom-ring')
+                        'locked-boot-ring', 'unlock-transition-ring', 'unlocked-custom-ring')
               required = {f'API37 alarm audio has no hardening rejection ({phase})'
                           for phase in phases}
               assert required <= passed, required - passed
