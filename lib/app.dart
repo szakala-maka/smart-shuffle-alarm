@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/presentation/providers.dart';
 import 'core/presentation/routes.dart';
+import 'core/presentation/system_colors.dart';
 import 'core/presentation/widgets.dart';
 import 'features/alarms/application/application.dart';
 import 'features/alarms/domain/alarm.dart';
@@ -45,19 +46,11 @@ class _App extends ConsumerStatefulWidget {
 
 class _AppState extends ConsumerState<_App> {
   final _navigatorKey = GlobalKey<NavigatorState>();
-  ThemeData _theme(Brightness brightness) {
-    final colors = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF176B69),
-      brightness: brightness,
-      secondary: brightness == Brightness.light
-          ? const Color(0xFF805600)
-          : const Color(0xFFF3C461),
-    );
+  ThemeData _theme(ColorScheme colors) {
+    final brightness = colors.brightness;
     return ThemeData(
       colorScheme: colors,
-      scaffoldBackgroundColor: brightness == Brightness.light
-          ? const Color(0xFFF8F9F5)
-          : const Color(0xFF111A19),
+      scaffoldBackgroundColor: colors.surface,
       appBarTheme: AppBarTheme(
         centerTitle: false,
         backgroundColor: Colors.transparent,
@@ -109,79 +102,81 @@ class _AppState extends ConsumerState<_App> {
     });
     final state = ref.watch(alarmSnapshotProvider);
     final theme = state.asData?.value.theme ?? 'system';
-    return MaterialApp(
-      navigatorKey: _navigatorKey,
-      title: 'Smart Shuffle Alarm',
-      debugShowCheckedModeBanner: false,
-      theme: _theme(Brightness.light),
-      darkTheme: _theme(Brightness.dark),
-      themeMode: theme == 'dark'
-          ? ThemeMode.dark
-          : theme == 'light'
-          ? ThemeMode.light
-          : ThemeMode.system,
-      onGenerateRoute: (settings) {
-        if (settings.name == AppRoutes.onlineAudio &&
-            widget.onlineAudioBuilder != null) {
-          return MaterialPageRoute<void>(
-            settings: settings,
-            builder: widget.onlineAudioBuilder!,
-          );
-        }
-        final snapshot = ref.read(alarmSnapshotProvider).asData?.value;
-        if (snapshot == null) return null;
-        if (settings.name == AppRoutes.alarmEditor) {
-          return MaterialPageRoute<void>(
-            settings: settings,
-            builder: (_) => AlarmEditor(
-              snapshot: snapshot,
-              alarm: settings.arguments as Alarm?,
-            ),
-          );
-        }
-        if (settings.name == AppRoutes.globalSettings) {
-          return MaterialPageRoute<void>(
-            settings: settings,
-            builder: (_) => GlobalSettingsEditor(snapshot: snapshot),
-          );
-        }
-        return null;
-      },
-      home: state.when(
-        loading: () => const Scaffold(
-          body: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircularProgressIndicator(),
-                SizedBox(height: 20),
-                Text('Getting your mornings ready…'),
-              ],
+    return SystemColors(
+      builder: (light, dark) => MaterialApp(
+        navigatorKey: _navigatorKey,
+        title: 'Smart Shuffle Alarm',
+        debugShowCheckedModeBanner: false,
+        theme: _theme(light),
+        darkTheme: _theme(dark),
+        themeMode: theme == 'dark'
+            ? ThemeMode.dark
+            : theme == 'light'
+            ? ThemeMode.light
+            : ThemeMode.system,
+        onGenerateRoute: (settings) {
+          if (settings.name == AppRoutes.onlineAudio &&
+              widget.onlineAudioBuilder != null) {
+            return MaterialPageRoute<void>(
+              settings: settings,
+              builder: widget.onlineAudioBuilder!,
+            );
+          }
+          final snapshot = ref.read(alarmSnapshotProvider).asData?.value;
+          if (snapshot == null) return null;
+          if (settings.name == AppRoutes.alarmEditor) {
+            return MaterialPageRoute<void>(
+              settings: settings,
+              builder: (_) => AlarmEditor(
+                snapshot: snapshot,
+                alarm: settings.arguments as Alarm?,
+              ),
+            );
+          }
+          if (settings.name == AppRoutes.globalSettings) {
+            return MaterialPageRoute<void>(
+              settings: settings,
+              builder: (_) => GlobalSettingsEditor(snapshot: snapshot),
+            );
+          }
+          return null;
+        },
+        home: state.when(
+          loading: () => const Scaffold(
+            body: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(),
+                  SizedBox(height: 20),
+                  Text('Loading alarms…'),
+                ],
+              ),
             ),
           ),
-        ),
-        error: (error, stack) => Scaffold(
-          body: SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
-                child: EmptyState(
-                  icon: Icons.cloud_off_rounded,
-                  title: 'Couldn’t open your alarms',
-                  message: 'Your alarm library could not be loaded. Please try again.',
-                  action: FilledButton.icon(
-                    onPressed: () => ref.invalidate(alarmSnapshotProvider),
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('Try again'),
+          error: (error, stack) => Scaffold(
+            body: SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 480),
+                  child: EmptyState(
+                    icon: Icons.cloud_off_rounded,
+                    title: 'Couldn’t open your alarms',
+                    message: 'Your alarm library could not be loaded. Please try again.',
+                    action: FilledButton.icon(
+                      onPressed: () => ref.invalidate(alarmSnapshotProvider),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Try again'),
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-        data: (snapshot) => _Home(
-          snapshot: snapshot,
-          hasOnlineAudio: widget.onlineAudioBuilder != null,
+          data: (snapshot) => _Home(
+            snapshot: snapshot,
+            hasOnlineAudio: widget.onlineAudioBuilder != null,
+          ),
         ),
       ),
     );
@@ -252,22 +247,7 @@ class _HomeState extends ConsumerState<_Home> with WidgetsBindingObserver {
     }
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.alarm_rounded,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            const SizedBox(width: 10),
-            const Flexible(
-              child: Text(
-                'Smart Shuffle',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
-          ],
-        ),
+        title: Text(const ['Alarms', 'Sounds', 'History', 'Settings'][_tab]),
         actions: [
           IconButton(
             tooltip: 'Refresh alarms',
@@ -300,12 +280,11 @@ class _HomeState extends ConsumerState<_Home> with WidgetsBindingObserver {
         ),
       ),
       floatingActionButton: _tab == 0
-          ? FloatingActionButton.extended(
+          ? FloatingActionButton(
               onPressed: () =>
                   Navigator.pushNamed(context, AppRoutes.alarmEditor),
               tooltip: 'Add alarm',
-              icon: const Icon(Icons.add),
-              label: const Text('Add alarm'),
+              child: const Icon(Icons.add),
             )
           : null,
       bottomNavigationBar: NavigationBar(

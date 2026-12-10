@@ -103,6 +103,20 @@ Sources consulted 2026-12-04:
 - [Activity security and PendingIntent background-launch opt-ins](https://developer.android.com/guide/components/activities/secure-bal).
 - [Android 15 stopped-package behavior](https://developer.android.com/about/versions/15/behavior-changes-all#stopped-state): pending-intent cancellation and user interaction required to leave stopped state.
 
+## Audio diagnostic timing
+
+Native snooze/dismiss events include optional `actionRequestedAtMs`, captured
+before serialized store/program work. `atMs` retains its existing journal-time
+meaning; replay ordering and scheduling are unchanged. The audio acceptance
+classifier can use an explicit request to correlate a previous player's known
+full/reason0 teardown diagnostic even if its journal record comes later. Both
+the stop commit and diagnostic must fall within two seconds of that request,
+before the current activation, without an intervening ring. Legacy events use
+only `atMs`; no earlier request is inferred. Pre-request/current-activation,
+unknown and unbounded diagnostics remain failures, and current routed/unmuted
+playback under normal policy is still required. CI must establish the actual
+request ordering before a pre-commit diagnostic can be treated as teardown.
+
 ## Build and signing
 
 The Flutter skeleton pins its Gradle/AGP/Kotlin versions; this implementation applies its declared Kotlin plugin. Use the repository's pinned Flutter version and lockfile. Gradle/Flutter toolchain compatibility still requires an actual integration build.

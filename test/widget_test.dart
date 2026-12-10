@@ -11,14 +11,15 @@ void main() {
   ) async {
     await tester.pumpWidget(SmartShuffleApp(service: harness.service));
     await settleApp(tester);
-    expect(find.text('No upcoming alarms'), findsOneWidget);
-    expect(find.text('Your next morning starts here'), findsOneWidget);
-    expect(find.text('Create your first alarm'), findsOneWidget);
-    expect(find.text('Alarms'), findsOneWidget);
+    expect(find.text('No alarms'), findsOneWidget);
+    expect(find.byTooltip('Add alarm'), findsOneWidget);
+    expect(find.bySemanticsLabel('Alarm list'), findsOneWidget);
+    expect(find.text('NEXT WAKE-UP'), findsNothing);
+    expect(find.text('Alarms'), findsNWidgets(2));
     expect(find.text('Sounds'), findsOneWidget);
     expect(find.text('History'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
-    await tester.runAsync(() => tester.tap(find.text('Add alarm')));
+    await tester.runAsync(() => tester.tap(find.byTooltip('Add alarm')));
     await settleApp(tester);
     expect(find.text('New alarm'), findsOneWidget);
     await tester.enterText(

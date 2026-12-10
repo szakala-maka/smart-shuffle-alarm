@@ -1,5 +1,19 @@
 # Decision Log
 
+## 2026-12-10 - Offer several home-screen widget variants
+
+- User answered the optional layout question with a request for several widgets, superseding the earlier single-clock default.
+- Decision: offer three independent Android picker entries: Clock (2x1), Next alarm (2x2), Clock and next alarm (3x2). Shared native registration/projection/refresh remains the source of truth; each has its own layout/metadata and can coexist with the others.
+- Rationale: separate picker choices avoid another configuration screen in the simplified app. Keep the existing combined provider identity so installed combined widgets are preserved. Standalone clocks have no alarm-storage/permission dependency; next-alarm widgets hide unconfirmed times.
+- Risks/validation: shared observer cleanup must account for other variants; native inflation and registration checks cover all three types in24 configurations plus five alarm states. Launcher placement/taps/resizing remain device verification, not established by pure projection tests. Revisit if the user asks for alarm toggles, an analog clock, or more layout choices.
+
+## 2026-12-10 - Use system colours and an alarm-first interface
+
+- User direction: remove the Schedule presentation and excess text; keep a native-clock-like alarm list and add a widget.
+- Decision: remove the schedule/countdown hero and promotional headings; keep short actionable failure/permission notices, edit/toggle controls and advanced settings behind an expansion. Move manual shuffle to the alarm editor overflow. Use the OS tonal palette for both appearances on Android12+, refreshing on resume/brightness changes; retain a readable fallback on unsupported systems. Add a native Android TextClock/next-alarm home widget using the persisted native snapshot, including retained snoozes.
+- Alternatives: a Flutter-only widget would stop with the engine; duplicating scheduling inside a widget would risk divergence. Widget rendering is read-only and persistence hooks isolate its failures. An optional widget-layout question was unanswered during implementation; clock/next alarm is the chosen default, not a submitted user choice.
+- Risks/validation: launcher behavior and physical delivery need device evidence. Pure projection tests cannot establish native inflation or launcher taps. Source version0.1.1+2 retains the permanent signing identity; never replace v0.1.0/tag/assets. Revisit if the user requests alarm-list/toggle widgets, iOS WidgetKit, or different navigation.
+
 ## 2026-12-10 - Publish Android releases with a persistent signing identity
 
 - Context/user direction: already-signed versions are requested from now on; v0.1.0 release APK/AAB were unsigned and the CI debug key can vary between runs.

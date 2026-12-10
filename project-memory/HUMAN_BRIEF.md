@@ -2,17 +2,19 @@
 
 Last updated: 2026-12-10
 Last synced with:
-- `project-memory/CURRENT_STATE.md`: 2026-12-10 signing request
+- `project-memory/CURRENT_STATE.md`: 2026-12-10 system UI/widget request
 - `project-memory/ROADMAP.md`: previous delivery plan, completed main gates confirmed
-- latest `project-memory/DECISION_LOG.md`: 2026-12-10 persistent Android signing
-- latest `project-memory/RESEARCH_LOG.md`: 2026-12-10 guards and missing key metadata
-- latest `project-memory/RECOVERY_NOTES.md`: 2026-12-10 key-choice checkpoint
+- latest `project-memory/DECISION_LOG.md`: 2026-12-10 system colours and compact alarms
+- latest `project-memory/RESEARCH_LOG.md`: 2026-12-10 host/native test and signing CI evidence
+- latest `project-memory/RECOVERY_NOTES.md`: 2026-12-10 UI/widget checkpoint
+
+The current request simplifies the app to an alarm list, follows system colours, and adds an Android home widget. Implementation is under test; the update is not released yet.
 
 ## Tracked threads
 
 | Work | Status | Next action | Canonical source |
 | --- | --- | --- | --- |
-| Smart Shuffle Alarm | Prerelease/main verified; signed-release request active | Required PR43 signing-policy checks and merge | CURRENT_STATE.md / docs/PROGRESS.md |
+| Smart Shuffle Alarm | Signed v0.1.0 available; system-colour UI/widget update in progress | PR47 protected CI, then signed v0.1.1; signing policy PR43 merged | CURRENT_STATE.md / docs/PROGRESS.md |
 
 Smart Shuffle Alarm v0.1.0 is available as a public prerelease. It includes native
 alarms, configurable shuffle, imports/collections/history, and optional licensed

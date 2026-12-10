@@ -23,8 +23,11 @@ internal class NativePlanStore(context: Context) {
 
     fun read(): JSONObject = storage.read()
 
-    fun write(state: JSONObject, allowEmptyLockedPlan: Boolean = false) =
+    fun write(state: JSONObject, allowEmptyLockedPlan: Boolean = false) {
         storage.write(state, allowEmptyLockedPlan)
+        // Pass the committed snapshot: rendering must never call back into persistence.
+        AlarmWidgetProvider.refresh(app, state)
+    }
 
     val devicePlanPath: String get() = file.baseFile.absolutePath
 

@@ -26,7 +26,7 @@ def diagnostic_time_ms(line, reference_ms, offset_minutes=0):
 
 
 def stopped_player_teardown(line, package, uid, context):
-    """Recognize only a short mute after native stop intent and before new playback."""
+    """Require a journaled, bounded native stop request before the old-player mute."""
     if not context:
         return False
     pattern = (rf"AudioHardening:? background playback muted for {re.escape(package)} \({uid}\), "
@@ -41,8 +41,13 @@ def stopped_player_teardown(line, package, uid, context):
     for event in events:
         if event.get("type") not in ("dismiss", "snooze"):
             continue
-        stop = event.get("atMs")
-        if not isinstance(stop, int) or not stop <= at <= stop + 2000:
+        committed = event.get("atMs")
+        stop = event.get("actionRequestedAtMs", committed)
+        # A stop can queue behind store/program work. New journals preserve the
+        # actual request time; legacy journals retain the stricter commit bound.
+        # Never invent a pre-commit grace period without that native evidence.
+        if (type(stop) is not int or type(committed) is not int or
+                not stop <= committed <= stop + 2000 or not stop <= at <= stop + 2000):
             continue
         # A new ring after the stop reopens playback, even for another alarm.
         if not any(other.get("type") == "ring" and isinstance(other.get("atMs"), int)

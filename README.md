@@ -29,6 +29,7 @@ separate build, unit-test and native-delivery verification results.
 - [Requirement acceptance audit](docs/ACCEPTANCE.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Android behavior and checks](docs/ANDROID.md)
+- [Android home-screen widgets](docs/WIDGET.md)
 - [iOS limitations and AlarmKit assessment](docs/IOS.md)
 - [Contributing](CONTRIBUTING.md)
 
