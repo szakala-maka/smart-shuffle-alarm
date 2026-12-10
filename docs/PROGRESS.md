@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-10 - Retry disposable-CI PIN-panel presentation without weakening unlock checks
+
+- **Partial emulator evidence:** API37 job149054722352/run48518440636 atf0d8fe8 completes48 successful checks, including real locked fallback/FGS/audio, then times out waiting for PIN entry. Captured state is RUNNING_LOCKED, keyguard showing/not occluded, launcher resumed. Cleanup subsequently unlocks and clears PIN,0 pending/no cleanup errors. The exact first-gesture timing is unconfirmed because its UI hierarchy was not retained; no completed alarm assertion failed. API26/36 and quality pass; iOS still pending at inspection.
+- The harness sent one swipe then only polled. Added presentation retries within the unchanged30-second deadline; actual PIN resource IDs remain required before typing once, followed by RUNNING_UNLOCKED, actual custom CE playback and audio checks. Per-command budgets prevent overrunning the readiness deadline. Scenario/cleanup XML snapshots are retained separately. No production alarm, credential guard, signing key, artifact or job-budget change. Tracks issue45; issue44 SDK path fix is independently passing.
+- **Unit-tested:**47 helper tests pass, including7 new readiness cases for missed first swipe, existing panel/ID variants, malformed/time-out dumps, wrong UI and finite command budgets. Python compilation, actionlint and diff checks pass. Corrected real API37 scenario remains pending fresh CI; no runtime pass is inferred from fake callbacks.
+- **Signing integration-tested f0d8fe8:** Android run48518440654 succeeded through certificate pin,16KB alignment and strict AAB verification/package upload. Downloaded CI archives valid; signed APK/AAB public certificates match permanent pin. Local downloaded APK verifies and aligns16KB. Report build/qa/ci-signed-artifacts-f0d8fe8.json. Published v0.1.0 files remain unchanged.
+
 ## 2026-12-10 - Resolve CI SDK manager by SDK location
 
 - **CI execution observed, verification incomplete:** Android run48516304544/job149047162976 atbc16e77 built release APK/AAB with the configured permanent-key environment, then failed the verifier-tools installation with `sdkmanager: command not found`/exit127. Signature verification and packaging were not executed; no CI-signing-verification pass is claimed. Published signed files and permanent key remain unchanged.

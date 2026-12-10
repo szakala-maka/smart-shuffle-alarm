@@ -21,6 +21,7 @@ import zipfile
 
 from android_audio_policy import await_audio_policy, evaluate_audio_policy
 from android_adb_readiness import ensure_adb_root
+from android_keyguard_readiness import await_pin_entry
 
 PACKAGE = "org.smartshuffle.smart_shuffle_alarm"
 PLAN_PATH = f"/data/user_de/0/{PACKAGE}/files/native_alarm_plan_v1.json"
@@ -176,7 +177,7 @@ def await_user(expected, timeout=120):
     raise TimeoutError(f"User 0 did not reach {expected}: {last}")
 
 
-def unlock_test_user():
+def unlock_test_user(phase="scenario"):
     # Leave any show-when-locked native alarm activity before opening the bouncer.
     shell("input", "keyevent", "KEYCODE_HOME")
     shell("input", "keyevent", "KEYCODE_WAKEUP")
@@ -185,22 +186,13 @@ def unlock_test_user():
     if not sizes:
         raise RuntimeError(f"Cannot determine lock screen size: {size}")
     width, height = map(int, sizes[-1])
-    shell("input", "swipe", width // 2, int(height * .85), width // 2, int(height * .2), 300)
-    deadline = time.monotonic() + 30
-    last_error = None
-    while time.monotonic() < deadline:
-        try:
-            shell("rm", "-f", "/data/local/tmp/smart-shuffle-qa-ui.xml")
-            shell("uiautomator", "dump", "/data/local/tmp/smart-shuffle-qa-ui.xml", timeout=15)
-            nodes = ET.fromstring(shell("cat", "/data/local/tmp/smart-shuffle-qa-ui.xml")).iter("node")
-            if any(node.get("resource-id", "").endswith((":id/pinEntry", ":id/pin_entry"))
-                   for node in nodes):
-                break
-        except (RuntimeError, subprocess.TimeoutExpired, ET.ParseError) as error:
-            last_error = error
-        time.sleep(0.5)
-    else:
-        raise TimeoutError(f"Keyguard PIN entry did not become ready: {last_error}")
+
+    def save_ui(raw):
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        (args.output.parent / f"keyguard-ui-{phase}.xml").write_text(raw, encoding="utf-8")
+
+    readiness = await_pin_entry(shell, width, height, on_ui=save_ui)
+    evidence.setdefault("keyguardReadiness", []).append({"phase": phase, **readiness})
     shell("input", "text", TEST_PIN)
     shell("input", "keyevent", "KEYCODE_ENTER")
     return await_user("RUNNING_UNLOCKED", timeout=45)
@@ -557,7 +549,7 @@ finally:
         def clear_credential():
             try:
                 if user_state()[0] != "RUNNING_UNLOCKED":
-                    unlock_test_user()
+                    unlock_test_user(phase="cleanup")
             except Exception as unlock_error:
                 # Still attempt credential removal if UI automation failed.
                 evidence["cleanupUnlockError"] = str(unlock_error)
