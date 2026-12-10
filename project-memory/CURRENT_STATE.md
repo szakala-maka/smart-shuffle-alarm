@@ -2,6 +2,8 @@
 
 ## Current change - 2026-12-10 system appearance and home widget
 
+- a0815fb device evidence: all three widget providers and24 render/five-state checks pass on API37; manual launcher/TalkBack remains untested.50/51 overall checks pass, with one pre-commit old-player mute requiring stop-request timing evidence. Current source adds optional actionRequestedAtMs and5 guarded classifier regressions (52 helpers/native66 compilation pass, pre-monitor capture verified in bytecode); actual ordering is not proven until fresh CI. The retried Android429 job passed, as did quality/API26/API36; iOS remained pending at readiness read. Source: newest RESEARCH_LOG.md entry; revisit on next head's CI.
+
 - Latest steering: user requested several Android widgets. Implemented three independent picker variants (Clock, Next alarm, Clock and next alarm) in PR47; same0.1.1+2 release scope. Native24-case/five-state checks replace the original8-case fixture. Current native compilation/JVM66 and47 helper tests pass. Source: DECISION_LOG.md/RESEARCH_LOG.md2026-12-10; revisit on current-head device results.
 
 - User requested an alarm-only main list without Schedule hero or explanatory clutter, system accent colours and a home widget. Implemented and published in PR47 (https://github.com/szakala-maka/smart-shuffle-alarm/pull/47), feature/system-colors-simple-alarms-widget (verify its current head for CI); issue46/milestonev0.1.1, source0.1.1+2. Protected current-head CI and release remain pending. Android native clock/next-alarm widget uses committed DP plans and boot-scoped registration evidence. Advanced settings/manual shuffle remain available in the editor. Source: DECISION_LOG.md and RESEARCH_LOG.md2026-12-10; revisit after final CI/user feedback.

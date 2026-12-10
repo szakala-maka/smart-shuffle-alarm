@@ -135,6 +135,42 @@ class AudioPolicyTest(unittest.TestCase):
     def test_no_journal_context_means_genuine_mute_remains_fatal(self):
         self.assertFalse(inspect(diagnostics=self.teardown_line())["passed"])
 
+    def test_precommit_mute_requires_recorded_native_stop_request(self):
+        context = self.teardown_context()
+        line = self.teardown_line().replace("17:30:04:262", "17:30:03:850")
+        self.assertFalse(inspect(diagnostics=line, context=context)["passed"])
+        context["events"][1]["actionRequestedAtMs"] = 1796405403750
+        result = inspect(diagnostics=line, context=context)
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["stoppedPlayerDiagnostics"], [line])
+
+    def test_mute_before_native_stop_request_remains_fatal(self):
+        context = self.teardown_context()
+        context["events"][1]["actionRequestedAtMs"] = 1796405403750
+        line = self.teardown_line().replace("17:30:04:262", "17:30:03:700")
+        self.assertFalse(inspect(diagnostics=line, context=context)["passed"])
+
+    def test_invalid_or_unbounded_native_stop_metadata_cannot_hide_mute(self):
+        for requested in (1796405404000, 1796405401000, "1796405403750", True, None):
+            with self.subTest(requested=requested):
+                context = self.teardown_context()
+                context["events"][1]["actionRequestedAtMs"] = requested
+                self.assertFalse(inspect(diagnostics=self.teardown_line(), context=context)["passed"])
+
+    def test_new_ring_after_request_but_before_commit_prevents_teardown(self):
+        context = self.teardown_context()
+        context["events"][1]["actionRequestedAtMs"] = 1796405403750
+        context["events"].append({"type": "ring", "atMs": 1796405403800})
+        line = self.teardown_line().replace("17:30:04:262", "17:30:03:850")
+        self.assertFalse(inspect(diagnostics=line, context=context)["passed"])
+
+    def test_request_metadata_never_excuses_current_activation_mute(self):
+        context = self.teardown_context()
+        context["events"].append({"type": "dismiss", "atMs": 1796405425100,
+                                   "actionRequestedAtMs": 1796405424900})
+        line = self.teardown_line().replace("17:30:04:262", "17:30:25:200")
+        self.assertFalse(inspect(diagnostics=line, context=context)["passed"])
+
     def test_mute_before_stop_after_grace_or_during_current_activation_is_fatal(self):
         for stamp in ("17:30:03:900", "17:30:06:100", "17:30:25:100"):
             with self.subTest(stamp=stamp):

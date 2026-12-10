@@ -1,5 +1,19 @@
 # Research Log
 
+## 2026-12-10 - API37 pre-commit audio diagnostic needs native request evidence
+
+- Downloaded actual a0815fb API37 evidence from run48536624646/job149117555220 to ignored build/qa/ci-api37-a0815fb.51 checks:50 pass, one unlocked-custom audio-policy failure. All3 providers/24 RemoteViews cases/five alarm states pass. Locked generated fallback and post-unlock CE playback are confirmed; cleanup clears the PIN and leaves0 pending.
+- Actual old player71 records opControlAudio mute at11:48:02.126 and release at11:48:03.186. Native dismiss is journaled at11:48:02.741. The new custom activation starts at11:48:23.854; player79 is started/routed/unmuted with ALARM reason4 under normal policy. The strict existing classifier correctly refuses to infer teardown because the diagnostic precedes the commit by615ms. Whether a stop request preceded it remains unverified, not an established false positive or a proven product exemption failure.
+- Added optional native actionRequestedAtMs before synchronized store/program work for snooze/dismiss; atMs retains its existing meaning. Classification uses this explicit evidence only when request-to-commit and request-to-diagnostic are each within the existing2s limit, before current playback with no intervening ring. No generic pre-commit grace or ignored active rejection. Legacy events keep the stricter commit bound.
+-52 Python tests pass (5 new request/commit regressions). The downloaded failure still rejects without new evidence; no guessed timestamp makes it pass. Native66 compilation/JVM rerun passes in2m47s. javap confirms the default timestamp is read before invoking the synchronized action method; the default wrapper itself is not synchronized. Issue48 tracks the missing request evidence. Actual next CI must confirm/refute request ordering; a current/pre-request mute still fails. No new permission, signing key or forced audio policy.
+- Read before publication: PR47 a0815fb ready/mergeable/behind0/unresolved0, quality/API26/API36 and retried Android pass, iOS pending, API37 failure. The one targeted Android rerun resolved the external Maven429 failure. All6 gates remain required; source changes require a fresh head. Existing watch persists.
+
+## 2026-12-10 - PR47 Android dependency download rate-limited
+
+- Observed at head a0815fb2ef8e272bfcdedf375b5f7926740e4176: Android run48536624448/job149117553682 failed during assembleDebug project configuration. Maven Central returned HTTP429 on the Kotlin2.4.20 plugin marker JAR HEAD request; Gradle disabled MavenRepo and reported cascading dynamic_color/Kotlin1.5.30 resolution and Android-extension errors. Flutter's internal100ms retry repeated the same download failure. No current-head CI release/signature/artifact verification ran.
+- Action: ci_rerun for only check android returned rerun:true. No source/dependency/repository/workflow/key changes or local retesting for this external download failure. Existing66 local native tests remain prior evidence, not a hosted build pass. Await the existing PR47 watch; no repeated polling or blind rerun loop.
+- Authoritative readiness read before rerun: same a0815fb, open/ready/mergeable/behind0/unresolved0, quality success, Android failure, API26/36/37 and iOS pending. All6 gates still required before squash/release; do not infer native widget runtime or signing success from this failed job. Revisit only on the next CI result or a repeated download failure.
+
 ## 2026-12-10 - Extend PR47 with three widget choices
 
 - Follow-up user direction: make several widgets. Added separate ClockWidgetProvider and NextAlarmWidgetProvider plus layouts/metadata/English-Polish picker names; existing AlarmWidgetProvider identity preserved for the combined variant. A common refresh enumerates all registered variants, and removing one provider's final widget leaves the configuration observer active if another variant remains.

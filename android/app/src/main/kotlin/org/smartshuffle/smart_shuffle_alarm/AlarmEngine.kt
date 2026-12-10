@@ -138,13 +138,17 @@ internal object AlarmEngine {
 
     private fun zone(recurrence: JSONObject): ZoneId = NativeAlarmTimeline.zone(recurrence)
 
-    private fun addEvent(state: JSONObject, entry: JSONObject, type: String, uri: String? = null) {
+    private fun addEvent(
+        state: JSONObject, entry: JSONObject, type: String, uri: String? = null,
+        actionRequestedAtMs: Long? = null
+    ) {
         val event = JSONObject().put("id", UUID.randomUUID().toString())
             .put("alarmId", id(entry)).put("occurrenceId", entry.optString("originId", key(entry)))
             .put("type", type).put("atMs", now())
             .put("isSnooze", entry.optBoolean("isSnooze", false))
             .put("snoozeCursor", entry.optInt("snoozeCursor", 0))
         if (uri != null) event.put("soundUri", uri)
+        if (actionRequestedAtMs != null) event.put("actionRequestedAtMs", actionRequestedAtMs)
         if (type == "ring" || type == "fallback") {
             NativeSelectionProgram.attachRetainedState(event, state.optJSONObject("programs")?.optJSONObject(id(entry)))
         }
@@ -199,7 +203,12 @@ internal object AlarmEngine {
     }
 
     @Synchronized
-    fun action(context: Context, alarmId: String, snooze: Boolean): Boolean {
+    fun action(
+        context: Context, alarmId: String, snooze: Boolean,
+        // The default is evaluated by the caller before entering this method's monitor.
+        // Keep intent time separate from journal time after store/program processing.
+        actionRequestedAtMs: Long = now()
+    ): Boolean {
         val state = store(context).read()
         val before = NativeStateRevision.snapshot(state)
         val active = state.array("active").objects().toMutableList()
@@ -228,7 +237,8 @@ internal object AlarmEngine {
             if (!snooze) NativeSelectionProgram.advance(runtime, "dismiss", now())
             NativeSelectionProgram.attach(entry, runtime)
         }
-        addEvent(state, entry, if (snooze) "snooze" else "dismiss", entry.optString("playedUri").ifBlank { null })
+        addEvent(state, entry, if (snooze) "snooze" else "dismiss",
+            entry.optString("playedUri").ifBlank { null }, actionRequestedAtMs)
         state.put("active", jsonArray(active))
         maintain(state, "action")
         NativeStateRevision.advanceIfChanged(state, before)
