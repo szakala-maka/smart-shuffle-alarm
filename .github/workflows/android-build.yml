@@ -51,6 +51,11 @@ jobs:
             umask 077
             printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
             keytool -list -keystore "$RUNNER_TEMP/upload.jks" -storepass:env STORE_PASSWORD -alias "$KEY_ALIAS" > /dev/null
+            ACTUAL_CERTIFICATE=$(keytool -exportcert -keystore "$RUNNER_TEMP/upload.jks" -storepass:env STORE_PASSWORD -alias "$KEY_ALIAS" | sha256sum | cut -d ' ' -f1)
+            if [ "$ACTUAL_CERTIFICATE" != "$(cat android/release-signing-certificate.sha256)" ]; then
+              echo '::error::Keystore certificate does not match the permanent release identity.'
+              exit 1
+            fi
             echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
             echo "ANDROID_KEYSTORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
             echo "ANDROID_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
@@ -60,10 +65,16 @@ jobs:
       - run: cd android && ./gradlew :app:testDebugUnitTest
       - run: flutter build apk --release
       - run: flutter build appbundle --release
+      - name: Install pinned signature verification tools
+        if: env.ANDROID_KEYSTORE_PATH != ''
+        run: sdkmanager 'build-tools;37.0.0'
       - name: Verify signed release artifacts
         if: env.ANDROID_KEYSTORE_PATH != ''
         run: |
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk > "$RUNNER_TEMP/release-signature.txt"
+          cat "$RUNNER_TEMP/release-signature.txt"
+          python3 tool/verify_android_signature.py "$RUNNER_TEMP/release-signature.txt" android/release-signing-certificate.sha256
+          "$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -P 16 4 build/app/outputs/flutter-apk/app-release.apk
           jarsigner -verify -strict -keystore "$ANDROID_KEYSTORE_PATH" -storepass:env ANDROID_KEYSTORE_PASSWORD build/app/outputs/bundle/release/app-release.aab "$ANDROID_KEY_ALIAS"
       - run: python3 tool/package_artifacts.py android
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

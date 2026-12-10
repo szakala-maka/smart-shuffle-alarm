@@ -2,9 +2,10 @@
 
 The [v0.1.0 prerelease](https://github.com/szakala-maka/smart-shuffle-alarm/releases/tag/v0.1.0)
 is published. Its tagged workflow and actual downloaded artifacts passed the
-[acceptance audit](ACCEPTANCE.md). The debug APK is signed with a CI debug key;
-the release APK/AAB are unsigned and the iOS ZIP is a simulator app. Physical
-ringing remains not tested. Use the release's `SHA256SUMS.txt` to verify downloads.
+[acceptance audit](ACCEPTANCE.md). Release-signed Android APK/AAB files were added
+on2026-12-10 and verified after download. Use `SHA256SUMS-signed.txt` for these
+files. Original debug/unsigned artifacts and their `SHA256SUMS.txt` are retained.
+The iOS ZIP remains a simulator app; physical ringing remains not tested.
 
 ## Verification gates
 
@@ -48,12 +49,24 @@ as `ANDROID_KEYSTORE_BASE64` and the three corresponding password/alias values
 as repository Secrets. CI decodes it to the runner's temporary directory only.
 Artifact names must identify whether signing actually occurred. CI verifies the
 APK signature and verifies the AAB against the provisioned keystore and alias
-before packaging. Keep the public certificate fingerprint with the release
-record so future downloads can be compared with the same signing identity.
+before packaging. `android/release-signing-certificate.sha256` pins the permanent
+certificate. Both the supplied keystore and the actual APK signer must match it;
+a changed key fails the build. APK16KB native page alignment is checked too.
+The public certificate SHA-256 is:
+
+```text
+82e839c0440ed55208eacd2973851d771bb3e8b2559b50d71b05a67626c08dad
+```
+
+The private key is provisioned in the four repository Actions secrets. Its
+private backup stays outside Git, with the credential backup encrypted to the
+Windows user profile. The public fingerprint is safe to share; the keystore and
+passwords must remain private. Any future identity change needs an explicit
+Android signing-key migration, rather than silently replacing this key.
 
 A CI debug preview uses a different signing identity. Android cannot install a
 release-signed build over that preview; switching from it requires removing the
-preview first. Subsequent release-signed versions can update in place when they
+preview first, which removes its local alarms/settings. Subsequent release-signed versions can update in place when they
 use the permanent key and an increasing version code.
 
 ## iOS signing

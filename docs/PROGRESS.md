@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-10 - Signed Android APK/AAB published and downloaded verification passes
+
+- User explicitly authorized creating a new permanent key after declining existing-keystore entry. Provisioned one RSA4096/SHA256withRSA release identity with100-year certificate validity; private JKS/password backup stays outside Git, credential backup protected by Windows user DPAPI. All4 GitHub Actions signing secrets configured via stdin without printing values. No further key generation or rotation is needed.
+- **Integration-tested signing/publication:** v0.1.0 now includes release-signed APK/AAB and SHA256SUMS-signed.txt; all original5 asset IDs/digests/sizes and tag preserved, total8 assets. Actual fresh downloads verify: APK v2/v3 signature/permanent fingerprint/4KB ZIP and16KB native alignment; AAB strict verification against provisioned keystore+alias. Every non-signature application ZIP entry matches original tested unsigned payload. Hashes/certificate are in docs/ACCEPTANCE.md; report build/qa/signed-release-verification.json.
+- **Unit-tested:**40 helper tests pass (27 prior+7 publisher guards+6 certificate-pin checks). Source verifier accepts actual downloaded APK's SDK37 V3.0 Signer format and rejects wrong/missing identities. Actionlint/diff checks pass. No app/runtime/dependency changes. Private key/password values are never in source, notes or logs.
+- Draft PR43 https://github.com/szakala-maka/smart-shuffle-alarm/pull/43 carries signed-only publication, tag-required credentials, pinned identity and APK/AAB/alignment checks. Update its head now that real key provisioning/signing is verified, then complete required CI/merge. New CI signing execution is pending; local real-tool signatures/public download verification already pass. Physical installation/ringing of these signed downloads remains not tested; unchanged payload has prior emulator evidence.
+
 ## 2026-12-10 - Signed Android releases requested; key provisioning pending
 
 - User requests already-signed builds for the current/future releases. All previous final-main workflows atb40fa15 are confirmed success: quality47449830021, Android47449829833, iOS47449829788. Existing v0.1.0 tag/assets remain unchanged.
