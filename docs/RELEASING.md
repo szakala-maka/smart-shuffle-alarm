@@ -21,9 +21,12 @@ before it can publish artifacts. The script refuses stable publication.
 
 ## Unsigned artifacts
 
-CI without signing secrets emits a debug APK, **unsigned** release APK and AAB,
-and an **unsigned simulator .app ZIP**. An unsigned APK is not installable until
-signed. A simulator ZIP is never an IPA and cannot be installed on a real iPhone.
+PR and branch CI without signing secrets emits a debug APK, **unsigned** release
+APK and AAB, and an **unsigned simulator .app ZIP**. Tagged publication requires
+signed Android release APK/AAB files and fails if signing secrets are missing or
+partially configured. The publisher also refuses unsigned or mixed signing
+variants. An unsigned APK is not installable until signed. A simulator ZIP is
+never an IPA and cannot be installed on a real iPhone.
 Names follow `smart-shuffle-alarm-<platform>-<variant>-<version>+<build>.<ext>`.
 Never commit generated build artifacts to source control.
 
@@ -36,12 +39,22 @@ Use the existing Gradle environment-only signing contract:
 - `ANDROID_KEY_ALIAS`
 - `ANDROID_KEY_PASSWORD`
 
-The project does not generate or commit a release keystore. To sign locally,
+Gradle and CI never generate a release keystore. Provision a permanent key once,
+keep its private backup outside the repository, and reuse it for every update.
+Never commit the keystore or passwords. To sign locally,
 supply those environment variables for `flutter build apk --release` or
 `flutter build appbundle --release`. In GitHub, store a base64-encoded keystore
 as `ANDROID_KEYSTORE_BASE64` and the three corresponding password/alias values
 as repository Secrets. CI decodes it to the runner's temporary directory only.
-Artifact names must identify whether signing actually occurred.
+Artifact names must identify whether signing actually occurred. CI verifies the
+APK signature and verifies the AAB against the provisioned keystore and alias
+before packaging. Keep the public certificate fingerprint with the release
+record so future downloads can be compared with the same signing identity.
+
+A CI debug preview uses a different signing identity. Android cannot install a
+release-signed build over that preview; switching from it requires removing the
+preview first. Subsequent release-signed versions can update in place when they
+use the permanent key and an increasing version code.
 
 ## iOS signing
 

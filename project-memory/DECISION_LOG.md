@@ -1,5 +1,12 @@
 # Decision Log
 
+## 2026-12-10 - Publish Android releases with a persistent signing identity
+
+- Context/user direction: already-signed versions are requested from now on; v0.1.0 release APK/AAB were unsigned and the CI debug key can vary between runs.
+- Decision: require release-signed Android APK/AAB for future publication; refuse unsigned fallback. Keep unsigned branch/fork CI outputs available for contributors. Provision/reuse one permanent release key, keep it outside source control, and supply it through repository Actions secrets. Validate signatures before packaging.
+- Alternatives: merely linking the debug APK does not provide a stable release identity; generating a fresh key per run would prevent updates. Permanent key creation/credential storage requires explicit user choice under their global credential-file instructions; no key has been generated.
+- Risks/validation: existing debug previews have a different certificate and cannot update in place to the first release-signed build. Future release updates need the same key and increasing version code. Seven publisher regressions pass; actual signing verification/publication pending key provisioning. Revisit on an approved key rotation, Apple distribution request, or failed signing verification.
+
 ## 2026-12-04 - Target the released API37 major with retained compatibility gates
 
 - Context: original specification requires the latest stable Android target. The initial36 target was validated on installed tooling, but a final source audit found the official Android17/API37 release announcement dated16June2026. SDK setup explicitly uses compileSdk/targetSdk37; stable SDK inventory includes platform37.0.

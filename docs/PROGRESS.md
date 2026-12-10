@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-10 - Signed Android releases requested; key provisioning pending
+
+- User requests already-signed builds for the current/future releases. All previous final-main workflows atb40fa15 are confirmed success: quality47449830021, Android47449829833, iOS47449829788. Existing v0.1.0 tag/assets remain unchanged.
+- **Unit-tested:**34 Python helper tests pass, including7 new publisher regressions: signed artifacts/checksums accepted; unsigned/mixed/missing artifacts, mismatched tag and stable publication rejected. Workflow actionlint and diff whitespace checks pass. No Flutter/native source or dependencies changed.
+- Prepared tagged-CI signing requirement, partial-credential rejection, private runner-file permissions, keystore/alias validation, and APK/AAB signature verification before packaging. Publisher now requires signed Android release APK/AAB. Unsigned branch/fork PR artifacts remain supported. These new signing commands are **not tested with a real release key yet**.
+- Authoritative repository secret-name inspection shows none of the4 existing Android signing secrets configured. No filesystem credential search or key generation performed. Permanent key provisioning awaits the user's choice/approval under global credential-file instructions; public certificate/real signed-build verification and publication remain pending.
+
 ## 2026-12-05 - v0.1.0 prerelease published and downloads verified
 
 - **Unit/integration/emulator-tested:** [tagged workflow47439859383](https://github.com/szakala-maka/smart-shuffle-alarm/actions/runs/47439859383) completed all7 jobs successfully atcc9e665ee1a78691c1619a7ab198953f2d7d4bf5. Tagged quality report confirms144 Dart tests/0 skips; log confirms27 helper tests/clean format/strict analysis. Android native JVM task and all builds succeeded. iOS SDK26.5/Xcode26.6 passes144 host tests, unsigned simulator build and all5 source-declared RunnerTests. API26/36/37 reports prove26/42/50 checks, reboot/clean0 pending;36/37 genuine locked fallback/post-unlock CE/cleared PIN;37 all8 positive audio-policy phases.
