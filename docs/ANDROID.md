@@ -88,9 +88,42 @@ The finite tape never wraps: after exhaustion, native holds the last safe local 
 
 ## Permissions and device constraints
 
-The manifest declares `SCHEDULE_EXACT_ALARM`, `POST_NOTIFICATIONS`, `USE_FULL_SCREEN_INTENT`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `WAKE_LOCK`, and `VIBRATE`.
+The manifest declares `SCHEDULE_EXACT_ALARM` through API32, `USE_EXACT_ALARM`
+on API33+, `POST_NOTIFICATIONS`, `USE_FULL_SCREEN_INTENT`,
+`RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`,
+`FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `WAKE_LOCK`, and `VIBRATE`.
 
-`requestPermissions` requests only Android 13+ notification runtime permission. Exact alarms (Android 12+) and full-screen intent access (Android 14+) are special settings flows, exposed separately. Recheck `status` after returning from settings. This uses `SCHEDULE_EXACT_ALARM` with user approval, rather than relying on automatic `USE_EXACT_ALARM` eligibility. If scheduling is denied, persisted plans remain available for reconciliation after approval, but are **not scheduled**; show the error/status to the user. Revoking exact-alarm access can terminate the process and remove pending OS alarms.
+`requestPermissions` requests only Android13+ notification runtime permission.
+Android12/12L exact access and Android14+ full-screen access are separate settings
+flows. On Android13+ this dedicated alarm clock uses the normal install-time
+`USE_EXACT_ALARM` permission; it does not ask users for legacy special access.
+Status exposes `exactAlarmPermission` (`use_exact_alarm`, `schedule_exact_alarm`,
+or `not_required`) as well as the actual `exactAlarms` capability. The exact
+settings method opens special access only on API31/32. If scheduling is denied,
+plans remain persisted for reconciliation, but are **not scheduled**. Revoking
+API31/32 special access can terminate the process and remove OS alarms.
+
+This permission is appropriate because scheduling user alarms is the app's core
+function. [Android's exact-alarm guidance](https://developer.android.com/develop/background-work/services/alarms/schedule)
+and [permission definition](https://developer.android.com/reference/android/Manifest.permission#USE_EXACT_ALARM)
+describe the alarm-clock use case and its distribution-policy eligibility.
+Do not copy the normal permission into unrelated apps to bypass user approval.
+
+API37 evidence showed a Direct Boot player being muted on transition out of
+the foreground before any dismiss request, despite special exact access. AOSP
+`android-17.0.0_r2` records the native track's exemption at construction;
+`HardeningEnforcer.blockFocusMethod` returns before refreshing the special-access
+cache when foreground operations are already allowed. The normal alarm permission
+supplies the alarm exemption independently of that lazy cache. Sources:
+[HardeningEnforcer.java](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-17.0.0_r2/services/core/java/com/android/server/audio/HardeningEnforcer.java),
+[Tracks.cpp](https://android.googlesource.com/platform/frameworks/av/+/refs/tags/android-17.0.0_r2/services/audioflinger/Tracks.cpp).
+The exact framework build on the emulator is not established by those source
+references; fresh runtime verification must demonstrate the fix.
+
+Acceptance includes API32 denial/grant reconciliation and API36/37 scheduling
+with the legacy special-access app-op denied. API37 additionally checks the
+**same** active fallback player immediately after first unlock, before dismiss
+or replacement, using normal audio policy. All existing rejection checks remain.
 
 The alarm notification uses a high-importance, public alarm channel, ongoing controls, and an explicit full-screen activity PendingIntent. On Android 15+ that specific activity PendingIntent opts into creator background-launch delegation. OS full-screen policy determines whether the activity opens or a heads-up notification appears. Denied notification/channel/full-screen access is exposed; native alarm audio is not suppressed solely because notification permission was denied. Device manufacturers may require additional autostart/unrestricted-battery settings. Battery guidance should explain these settings; the implementation opens the standard settings list and never changes exemptions silently.
 

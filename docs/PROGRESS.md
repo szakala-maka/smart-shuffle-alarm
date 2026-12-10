@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-10 - Block failed0.1.1 publication; correct API37 alarm exemption
+
+- Taggedv0.1.1 workflow48555683647 passes verify/Android/iOS/API26/API36 but fails API37 audio at unlock; publish skipped, no0.1.1 release. Captured full/reason0 mute13:41:11.672 precedes native action request12.869. This is a genuine pre-request restriction, not teardown. Existing classifier correctly fails; no timing grace is widened.
+- Corrective0.1.2+3 uses USE_EXACT_ALARM for this dedicated clock on33+, preserving SCHEDULE special access through32. AOSP17 foreground focus can return before refreshing its special-access cache and native tracks freeze exemption at construction; fresh device evidence must validate the normal-permission fix. All old tags/key/assets remain unchanged.
+- Acceptance adds API32 denial/grant reconciliation, newer normal permission with legacy app-op denied, and immediate same-activation post-unlock audio check before dismiss/replacement. Nine API37 audio phases required; current mute/default-policy/routed-player checks retained.52 helper tests/static checks and native66 debug compilation pass; packaged manifest verifies USE and SCHEDULE max32. Fresh CI remains pending.
+
 ## 2026-12-10 - Correlate API37 stop intent separately from journal time
 
 - **Actual partial emulator evidence a0815fb:** all3 widget registrations,24 render configurations and five alarm states passed.50/51 overall checks pass; locked fallback and unlocked custom playback are confirmed, with cleared temporary PIN/0 pending. API37 rejects an old-player mute615ms before the durable dismiss; the new custom player is routed/unmuted. Earlier stop-request ordering is not captured, so this is not yet a demonstrated false positive.

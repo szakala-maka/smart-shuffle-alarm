@@ -305,7 +305,7 @@ try:
     evidence["api"] = api
     if api >= 33:
         shell("pm", "grant", PACKAGE, "android.permission.POST_NOTIFICATIONS")
-    if api >= 31:
+    if 31 <= api <= 32:
         shell("appops", "set", PACKAGE, "SCHEDULE_EXACT_ALARM", "allow")
     if api >= 34:
         shell("appops", "set", PACKAGE, "USE_FULL_SCREEN_INTENT", "allow")
@@ -328,7 +328,7 @@ try:
           {case.get("variant") for case in widget["rendered"]} == {"CLOCK", "NEXT_ALARM", "CLOCK_AND_ALARM"} and
           set(widget.get("alarmStates", [])) == {"NONE", "NEXT", "SNOOZED", "RINGING", "NOT_SCHEDULED"} and
           widget.get("model") == "NONE", widget)
-    if api >= 31:
+    if 31 <= api <= 32:
         shell("appops", "set", PACKAGE, "SCHEDULE_EXACT_ALARM", "deny")
         fixture("schedule", plan(seconds=90))
         denied = status()
@@ -339,6 +339,18 @@ try:
         fixture("reconcile")
         check("Granting exact-alarm access reconciles native registration",
               status().get("exactAlarms") is True and PACKAGE in shell("dumpsys", "alarm"))
+        fixture("schedule", {"entries": [], "alarms": []})
+    elif api >= 33:
+        # USE_EXACT_ALARM is a normal install-time permission for this alarm clock.
+        # Denying the legacy special-access app-op must not silently disable it.
+        shell("appops", "set", PACKAGE, "SCHEDULE_EXACT_ALARM", "deny")
+        fixture("schedule", plan(seconds=90))
+        granted = status()
+        check("Dedicated alarm permission schedules without legacy special access",
+              granted.get("exactAlarmPermission") == "use_exact_alarm" and
+              granted.get("exactAlarms") is True and
+              granted.get("scheduledAlarmCount", 0) > 0 and
+              not granted.get("schedulingErrors"))
         fixture("schedule", {"entries": [], "alarms": []})
     if api >= 33:
         shell("pm", "revoke", PACKAGE, "android.permission.POST_NOTIFICATIONS")
@@ -517,6 +529,9 @@ try:
         check_audio_policy("locked-boot-ring")
         evidence["directBootLockedSnapshot"] = snapshot
         evidence["directBootUserAfterUnlock"] = unlock_test_user()
+        # The same generated-tone activation must remain audible across unlock,
+        # before any dismiss request or replacement player can mask a restriction.
+        check_audio_policy("unlock-transition-ring")
         fixture("dismiss")
         # A new activation must read the real CE file after unlock.
         before = len(played(state()))

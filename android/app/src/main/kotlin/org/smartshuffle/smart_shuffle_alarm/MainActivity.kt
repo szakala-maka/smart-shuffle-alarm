@@ -54,7 +54,7 @@ class MainActivity : FlutterActivity() {
                         }
                         "openBatterySettings" -> openSettings(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), result)
                         "openExactAlarmSettings" -> {
-                            if (Build.VERSION.SDK_INT >= 31) openSettings(
+                            if (Build.VERSION.SDK_INT in 31..32) openSettings(
                                 Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")), result)
                             else result.success(true)
                         }

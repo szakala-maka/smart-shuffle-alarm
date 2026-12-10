@@ -1,6 +1,19 @@
 # Current State
 
+## Active recovery - 2026-12-10 API37 unlock audio
+
+- v0.1.1 tagc024266's release workflow48555683647 failed API37 and skipped publish; no v0.1.1 release exists. The failure captures a genuine old-player mute before actionRequestedAtMs, correctly rejected. Prior green PR evidence does not establish this tagged delivery. v0.1.0 signed download remains current. Source: newest RESEARCH_LOG.md; revisit on corrected tagged release.
+- Corrective branch fix/api37-alarm-permission based mainc024266 implements dedicated USE_EXACT_ALARM on33+, SCHEDULE max32, API32 denied/granted coverage and same-player post-unlock audio assertion. Source version0.1.2+3; same permanent key, old tags immutable.52 helpers/static checks and native66 debug compilation pass; merged permission metadata verified. Fresh runtime remains pending. AOSP cache behavior is documented as the proposed mechanism in research, not a confirmed emulator diagnosis. Source: DECISION_LOG.md/RESEARCH_LOG.md; revisit on protected CI.
+
+## Latest release state - 2026-12-10
+
+- PR47 all6 gates passed and was expected-head squash-merged as mainc02426618b80fcc1fb9abc4a4529375a52a5ed48, tree identical to tested5060b44. Its branch is preserved and watch removed. New annotated v0.1.1 tagb35eaddac858653a0b3e22d0041861469863e044 targets this merge. Existing v0.1.0/tag/assets unchanged. Source: newest RESEARCH_LOG.md; revisit on publication.
+- Actual current PR artifacts verify0.1.1+2, permanent APK/AAB certificate, ZIP/ELF16KiB alignment, all3 widget providers and simulator-only iOS26.5/min15/ARM64+x86_64/AlarmKit. Actual device reports27/43/51 and5 native iOS tests pass. User-visible launcher placement/TalkBack and physical ringing remain not tested. Source: newest RESEARCH_LOG.md/artifact reports; revisit on device testing.
+- Tagged release workflow48555683647 is running. Publication is still pending its own7 jobs and public download verification. Existing signed v0.1.0 remains the current delivered release. Source: RESEARCH_LOG.md/RECOVERY_NOTES.md; revisit on workflow completion.
+
 ## Current change - 2026-12-10 system appearance and home widget
+
+- Latest5060b44 evidence: quality/Android/API26/API36/API37 gates pass. Inspected API37 report51/51 includes all3 widget providers,24 render cases/five states, locked fallback/unlocked CE audio, cleared PIN and0 pending. iOS analysis/tests passed but the simulator build exceeded45m; targeted iOS rerun requested, no source changes. Native iOS tests and final signing/artifact inspection remain required before merge/release. Source: newest RESEARCH_LOG.md2026-12-10; revisit on iOS rerun/current-head verification.
 
 - a0815fb device evidence: all three widget providers and24 render/five-state checks pass on API37; manual launcher/TalkBack behavior has not been tested.50/51 overall checks pass, with one pre-commit old-player mute requiring stop-request timing evidence. Current source adds optional actionRequestedAtMs and5 guarded classifier regressions (52 helpers/native66 compilation pass, pre-monitor capture verified in bytecode); fresh CI has not yet supplied request-time evidence. The retried Android429 job passed, as did quality/API26/API36; iOS remained pending at readiness read. Source: newest RESEARCH_LOG.md entry; revisit on next head's CI.
 

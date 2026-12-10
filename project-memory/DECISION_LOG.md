@@ -1,5 +1,12 @@
 # Decision Log
 
+## 2026-12-10 - Use the dedicated alarm permission after a genuine pre-stop restriction
+
+- Context: v0.1.1 tagged release API37 report shows a real full/reason0 opControlAudio mute before the newly measured stop request, so the prior teardown hypothesis is insufficient. The fail-closed classifier blocks publication correctly. This app's core function is a user alarm clock; REQUIREMENTS.md permits SCHEDULE_EXACT_ALARM/USE_EXACT_ALARM.
+- Decision: USE_EXACT_ALARM on API33+, SCHEDULE_EXACT_ALARM restricted to maxSdk32. Expose the native permission route; open exact special settings only on31/32. Add API32 emulator coverage for actual denied/granted reconciliation; API36/37 must schedule even with legacy app-op denied. Add an immediate same-activation audio check after unlock, before dismiss/replacement. Preserve current audio rejection classifier/default hardening, notification policy and key.
+- Rationale: AOSP17 native tracks freeze the exemption at construction while foreground focus can skip refreshing the special-access permission cache. Normal clock permission does not depend on that lazy SCHEDULE cache. This is a source-supported mechanism, not proof of the emulator's exact revision; fresh runtime remains required. Alternatives rejected: widening teardown grace, ignoring the old pre-request mute, retrying until lucky, or spoofing app-ops/audio policy.
+- Release decision: failed tagv0.1.1 remains immutable with no published release/assets. Correct source uses0.1.2+3/new milestone and must pass protected PR and its own tagged workflow. Never retag or publish the failed source manually. Revisit if current permission does not provide continuity, distribution eligibility changes, or API32 regression fails.
+
 ## 2026-12-10 - Offer several home-screen widget variants
 
 - User answered the optional layout question with a request for several widgets, superseding the earlier single-clock default.
